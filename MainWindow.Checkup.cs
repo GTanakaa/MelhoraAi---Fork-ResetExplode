@@ -1,8 +1,9 @@
+using System.Diagnostics;
 using System.Windows;
 
 namespace ResetExplode;
 
-/// <summary>Aba RESET FERRAMENTAS · Checkup.</summary>
+/// <summary>Aba RESET FERRAMENTAS · Checkup, e o botão de solução usado também na aba Memória RAM.</summary>
 public partial class MainWindow
 {
     private async void RunCheckup()
@@ -21,4 +22,40 @@ public partial class MainWindow
     }
 
     private void BtnCheckupScan_Click(object sender, RoutedEventArgs e) => RunCheckup();
+
+    private void Fix_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { Tag: CheckFinding { Fix: string fix } finding }) return;
+        string arg = fix[(fix.IndexOf(':') + 1)..];
+        try
+        {
+            switch (fix[..fix.IndexOf(':')])
+            {
+                case "tweak": ApplyTweakFix(arg); break;
+                case "nav": if (FindName(arg) is System.Windows.Controls.RadioButton nav) nav.IsChecked = true; break;
+                case "uri": Process.Start(new ProcessStartInfo(arg) { UseShellExecute = true }); break;
+                case "bios":
+                    MessageBox.Show(RamCheck.BiosGuide(arg, OcCheck.Motherboard().Maker), finding.Title, MessageBoxButton.OK, MessageBoxImage.Information);
+                    break;
+            }
+        }
+        catch (Exception ex) { MessageBox.Show($"Não foi possível: {ex.Message}", finding.Title, MessageBoxButton.OK, MessageBoxImage.Warning); }
+    }
+
+    // Mesmo ajuste e mesmo backup da aba Otimização: "Restaurar originais" lá desfaz o que foi ligado aqui.
+    private void ApplyTweakFix(string id)
+    {
+        var t = _tweaks.FirstOrDefault(x => x.Id == id);
+        if (t == null) return;
+        var r = MessageBox.Show($"{t.Description}\n\n{t.Effect}\n\nDá para desfazer em RESET FERRAMENTAS · Otimização · Restaurar originais." +
+                                (t.NeedsRestart ? "\n\nVale depois de reiniciar o PC." : ""),
+                                $"Ativar: {t.Title}", MessageBoxButton.OKCancel, MessageBoxImage.Question);
+        if (r != MessageBoxResult.OK) return;
+        t.Write(true, _settings);
+        _settings.Save();
+        t.Refresh();
+        if (!t.IsOn) MessageBox.Show("O Windows não aceitou a mudança (pode exigir administrador).", t.Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+        else if (t.NeedsRestart) MessageBox.Show("Aplicado. Reinicie o PC para valer.", t.Title, MessageBoxButton.OK, MessageBoxImage.Information);
+        RunCheckup();
+    }
 }

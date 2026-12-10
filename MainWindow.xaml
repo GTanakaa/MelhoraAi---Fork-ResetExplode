@@ -778,6 +778,9 @@
                                                                    HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,3,0,0"/>
                                                     </Grid>
                                                     <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                                    <Button Style="{StaticResource OutlineButton}" Content="{Binding FixLabel}" Tag="{Binding}" Click="Fix_Click"
+                                                            Visibility="{Binding HasFix, Converter={StaticResource BoolVis}}"
+                                                            HorizontalAlignment="Left" Padding="12,5" FontSize="11" Margin="0,8,0,0"/>
                                                 </StackPanel>
                                             </Border>
                                         </DataTemplate>
@@ -2367,6 +2370,9 @@
                                                                    HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,3,0,0"/>
                                                     </Grid>
                                                     <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                                    <Button Style="{StaticResource OutlineButton}" Content="{Binding FixLabel}" Tag="{Binding}" Click="Fix_Click"
+                                                            Visibility="{Binding HasFix, Converter={StaticResource BoolVis}}"
+                                                            HorizontalAlignment="Left" Padding="12,5" FontSize="11" Margin="0,8,0,0"/>
                                                 </StackPanel>
                                             </Border>
                                         </DataTemplate>
