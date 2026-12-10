@@ -13,7 +13,7 @@ public sealed record RamModule(string Slot, string? Channel, string Maker, strin
 }
 
 /// <summary>Resultado de uma verificação: Ok = true (certo), false (atenção) ou null (só informação).</summary>
-public sealed record RamFinding(bool? Ok, string Title, string Detail)
+public sealed record CheckFinding(bool? Ok, string Title, string Detail)
 {
     public string Badge => Ok switch { true => "OK", false => "ATENÇÃO", null => "INFO" };
 }
@@ -52,9 +52,9 @@ public static class RamCheck
         return null;
     }
 
-    public static List<RamFinding> Check(List<RamModule> mods)
+    public static List<CheckFinding> Check(List<RamModule> mods)
     {
-        var f = new List<RamFinding>();
+        var f = new List<CheckFinding>();
         if (mods.Count == 0) { f.Add(new(null, "Pentes não informados", "O Windows não recebeu os dados da memória da placa-mãe.")); return f; }
 
         // Canais: dois pentes no mesmo canal (ou um pente só) cortam a banda da memória pela metade.

@@ -1,0 +1,145 @@
+using System.IO;
+using System.Runtime.InteropServices;
+
+namespace ResetExplode;
+
+/// <summary>Um monitor ligado à área de trabalho: frequência atual e a maior disponível na mesma resolução.</summary>
+public sealed record DisplayInfo(string Adapter, int Width, int Height, int Hz, int MaxHz)
+{
+    private static readonly string[] VirtualHints = ["Parsec", "Virtual", "Sunshine", "SudoMaker", "IddSample", "Indirect", "Remote", "Spacedesk"];
+    public bool IsVirtual => VirtualHints.Any(h => Adapter.Contains(h, StringComparison.OrdinalIgnoreCase));
+}
+
+/// <summary>Aba RESET FERRAMENTAS · Checkup: configurações que realmente custam desempenho, numa tela só. Só leitura.</summary>
+public static class PerfCheckup
+{
+    public static List<CheckFinding> Run()
+    {
+        var f = new List<CheckFinding>();
+        Safe(f, "Ajustes do Windows", () => Tweaks(f));
+        Safe(f, "Placa de vídeo", () => Gpu(f));
+        Safe(f, "Monitores", () => f.AddRange(Displays(DisplayInfo())));
+        Safe(f, "Memória RAM", () => f.AddRange(RamCheck.Check(RamCheck.Modules()).Where(x => x.Ok != true || x.Title.StartsWith("Dual") || x.Title.StartsWith("XMP"))));
+        Safe(f, "Disco do sistema", () => f.Add(SystemDisk()));
+        // Atenção primeiro, depois informação, depois o que já está certo.
+        return f.OrderBy(x => x.Ok switch { false => 0, null => 1, true => 2 }).ToList();
+    }
+
+    private static void Safe(List<CheckFinding> f, string area, Action a)
+    {
+        try { a(); } catch (Exception ex) { f.Add(new(null, $"{area}: não foi possível verificar", ex.Message)); }
+    }
+
+    // Reaproveita os ajustes da aba Otimização (mesma leitura, mesma recomendação). Mouse não muda desempenho: fica de fora.
+    private static void Tweaks(List<CheckFinding> f)
+    {
+        foreach (var t in WindowsTweaks.All().Where(t => t.Id != "mouse"))
+            f.Add(t.Read() switch
+            {
+                true => new(true, t.Title, "Ativado."),
+                false => new(false, t.Title, $"{t.Effect} Ative em RESET FERRAMENTAS · Otimização."),
+                null => new(null, t.Title, "Não foi possível ler o estado."),
+            });
+    }
+
+    private static void Gpu(List<CheckFinding> f)
+    {
+        var devs = Nvml.Devices();
+        if (devs.Count == 0) { f.Add(new(null, "PCIe e Resizable BAR", "Verificação disponível só para placas NVIDIA por enquanto.")); return; }
+        var h = devs[0].Handle;
+
+        if (Nvml.CurPcieWidth(h) is uint cur && Nvml.MaxPcieWidth(h) is uint max)
+            f.Add(PcieFinding(cur, max));
+
+        if (Nvml.Bar1(h) is Nvml.Memory bar)
+            f.Add(bar.Total > 256UL * 1024 * 1024
+                ? new(true, "Resizable BAR ativo", "A CPU acessa toda a memória da placa de vídeo de uma vez.")
+                : new(false, "Resizable BAR desligado", "Ganho de 0 a 10% dependendo do jogo. Na BIOS: ative \"Above 4G Decoding\" e \"Re-Size BAR Support\" (exige Windows em modo UEFI/GPT)."));
+    }
+
+    // Só a largura: a geração (Gen3/Gen4) cai sozinha em repouso para economizar energia, não é defeito.
+    internal static CheckFinding PcieFinding(uint cur, uint max) => cur >= max
+        ? new(true, $"Placa de vídeo em PCIe x{cur}", "Usando todas as vias que a placa e o slot permitem.")
+        : new(false, $"Placa de vídeo em PCIe x{cur} (de x{max})",
+              "A placa está usando menos vias do que pode. Confira se está no slot principal (o mais perto da CPU), bem encaixada, e se não há SSD M.2 dividindo as vias com ela.");
+
+    internal static IEnumerable<CheckFinding> Displays(List<DisplayInfo> list)
+    {
+        foreach (var d in list)
+        {
+            string name = $"{d.Width}x{d.Height} @ {d.Hz} Hz";
+            if (d.IsVirtual)
+                yield return new(null, $"Tela virtual ({d.Adapter})", $"{name}. É de acesso remoto/streaming: segue o monitor do aparelho que conecta.");
+            else if (d.MaxHz > d.Hz)
+                yield return new(false, $"Monitor abaixo da frequência máxima ({d.Hz} de {d.MaxHz} Hz)",
+                                 $"{name}. Aumente em Configurações · Sistema · Tela · Tela avançada · Taxa de atualização. Se não aparecer, troque o cabo (DisplayPort ou HDMI 2.0+). " +
+                                 "Se este PC é host de Parsec/Moonlight/Steam Link, o app de streaming pode ter ajustado para a tela do aparelho cliente: aí está certo.");
+            else
+                yield return new(true, $"Monitor na frequência máxima ({d.Hz} Hz)", name);
+        }
+    }
+
+    private static CheckFinding SystemDisk()
+    {
+        var c = new DriveInfo(Path.GetPathRoot(Environment.SystemDirectory)!);
+        double free = (double)c.AvailableFreeSpace / c.TotalSize;
+        string txt = $"{c.AvailableFreeSpace / 1073741824.0:0} GB livres de {c.TotalSize / 1073741824.0:0} GB ({free:P0}).";
+        return free < 0.10
+            ? new(false, $"Disco {c.Name.TrimEnd('\\')} quase cheio", txt + " Abaixo de 10% o Windows fica lento e as atualizações falham. Libere espaço.")
+            : new(true, $"Espaço livre no disco {c.Name.TrimEnd('\\')}", txt);
+    }
+
+    // ------------------------------------------------------------------ monitores (user32)
+
+    public static List<DisplayInfo> DisplayInfo()
+    {
+        var list = new List<DisplayInfo>();
+        var dev = new DISPLAY_DEVICE { cb = Marshal.SizeOf<DISPLAY_DEVICE>() };
+        for (uint i = 0; EnumDisplayDevices(null, i, ref dev, 0); i++, dev.cb = Marshal.SizeOf<DISPLAY_DEVICE>())
+        {
+            if ((dev.StateFlags & AttachedToDesktop) == 0) continue;
+            var cur = new DEVMODE { dmSize = (short)Marshal.SizeOf<DEVMODE>() };
+            if (!EnumDisplaySettings(dev.DeviceName, EnumCurrentSettings, ref cur)) continue;
+            int max = cur.dmDisplayFrequency;
+            var m = new DEVMODE { dmSize = (short)Marshal.SizeOf<DEVMODE>() };
+            for (int n = 0; EnumDisplaySettings(dev.DeviceName, n, ref m); n++)
+                if (m.dmPelsWidth == cur.dmPelsWidth && m.dmPelsHeight == cur.dmPelsHeight && m.dmDisplayFrequency > max)
+                    max = m.dmDisplayFrequency;
+            list.Add(new(dev.DeviceString, cur.dmPelsWidth, cur.dmPelsHeight, cur.dmDisplayFrequency, max));
+        }
+        return list;
+    }
+
+    private const int EnumCurrentSettings = -1;
+    private const int AttachedToDesktop = 0x1;
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern bool EnumDisplayDevices(string? lpDevice, uint iDevNum, ref DISPLAY_DEVICE lpDisplayDevice, uint dwFlags);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern bool EnumDisplaySettings(string deviceName, int modeNum, ref DEVMODE devMode);
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct DISPLAY_DEVICE
+    {
+        public int cb;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string DeviceName;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string DeviceString;
+        public int StateFlags;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string DeviceID;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string DeviceKey;
+    }
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct DEVMODE
+    {
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string dmDeviceName;
+        public short dmSpecVersion, dmDriverVersion, dmSize, dmDriverExtra;
+        public int dmFields, dmPositionX, dmPositionY, dmDisplayOrientation, dmDisplayFixedOutput;
+        public short dmColor, dmDuplex, dmYResolution, dmTTOption, dmCollate;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string dmFormName;
+        public short dmLogPixels;
+        public int dmBitsPerPel, dmPelsWidth, dmPelsHeight, dmDisplayFlags, dmDisplayFrequency;
+        public int dmICMMethod, dmICMIntent, dmMediaType, dmDitherType, dmReserved1, dmReserved2, dmPanningWidth, dmPanningHeight;
+    }
+}
