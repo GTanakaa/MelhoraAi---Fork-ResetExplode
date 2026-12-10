@@ -284,6 +284,12 @@
                                     <TextBlock Text="Inicialização" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </RadioButton>
+                            <RadioButton x:Name="NavCrash" Style="{StaticResource NavItem}" Tag="PageCrash" Checked="Nav_Checked">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE7BA;" FontFamily="{StaticResource Icons}" FontSize="14" Width="28" VerticalAlignment="Center"/>
+                                    <TextBlock Text="Quedas e reinícios" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </RadioButton>
                             <RadioButton x:Name="NavApps" Style="{StaticResource NavItem}" Tag="PageApps" Checked="Nav_Checked">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="&#xE719;" FontFamily="{StaticResource Icons}" FontSize="14" Width="28" VerticalAlignment="Center"/>
@@ -2250,6 +2256,53 @@
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
                                 <TextBlock x:Name="StartupResult" TextWrapping="Wrap" Margin="0,10,0,0"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- ===== QUEDAS E REINÍCIOS (só leitura do registro de eventos) ===== -->
+                <ScrollViewer x:Name="PageCrash" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="36,30,36,30">
+                        <Grid Margin="0,0,0,20">
+                            <StackPanel Margin="0,0,190,0">
+                                <TextBlock Text="QUEDAS E REINÍCIOS" Style="{StaticResource H1}"/>
+                                <TextBlock Text="Por que o PC desligou ou reiniciou sozinho nos últimos 30 dias · só lê, não altera nada" Style="{StaticResource Sub}" TextWrapping="Wrap"/>
+                            </StackPanel>
+                            <Button x:Name="BtnCrashScan" Style="{StaticResource PrimaryButton}" Content="ATUALIZAR" Padding="20,9"
+                                    HorizontalAlignment="Right" VerticalAlignment="Top" Click="BtnCrashScan_Click"/>
+                        </Grid>
+
+                        <Border Style="{StaticResource CardBorder}" Margin="0,0,0,16">
+                            <StackPanel>
+                                <TextBlock Text="DIAGNÓSTICO" Style="{StaticResource Label}" Margin="0,0,0,6"/>
+                                <TextBlock x:Name="CrashVerdict" Text="Analisando..." TextWrapping="Wrap" FontSize="14"/>
+                                <TextBlock x:Name="CrashFacts" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,10,0,0"/>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource CardBorder}">
+                            <StackPanel>
+                                <TextBlock x:Name="CrashSummary" Text="DESLIGAMENTOS INESPERADOS" Style="{StaticResource Label}" Margin="0,0,0,6"/>
+                                <TextBlock Foreground="{DynamicResource Faint}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,10">
+                                    Horário = último sinal de vida do Windows antes de cair. Quando o PC fica horas fora do ar e não houve tela azul,
+                                    quase sempre faltou energia (ou ele congelou e só foi religado depois).
+                                </TextBlock>
+                                <ItemsControl x:Name="CrashList">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="0,10">
+                                                <StackPanel>
+                                                    <Grid>
+                                                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Margin="0,0,150,0"/>
+                                                        <TextBlock Text="{Binding When}" FontSize="11" Foreground="{DynamicResource Muted}" HorizontalAlignment="Right"/>
+                                                    </Grid>
+                                                    <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
                             </StackPanel>
                         </Border>
                     </StackPanel>
