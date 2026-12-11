@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.IO;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Threading;
@@ -10,10 +11,13 @@ public partial class MainWindow
 {
     private UpdateInfo? _update;
     private DispatcherTimer? _updateTimer;
+    private bool _updating;
 
     private void InitUpdates()
     {
         SideVersion.Text = $"v{UpdateChecker.Version}";
+        // depois de uma atualização: apaga a versão antiga (ela pode levar uns segundos para soltar o arquivo)
+        if (Environment.ProcessPath is string me) _ = Task.Run(() => UpdateInstaller.CleanUp(me));
         if (!_settings.CheckUpdates) return;
         _updateTimer = new DispatcherTimer { Interval = TimeSpan.FromMinutes(2) };
         _updateTimer.Tick += async (_, _) =>
@@ -41,14 +45,62 @@ public partial class MainWindow
         if (_settings.UpdateNotifiedSha == u.Sha) return; // já avisou desta versão
         _settings.UpdateNotifiedSha = u.Sha;
         try { _settings.Save(); } catch { }
-        AddEvent("", "Versão nova do Melhora Aí", "Clique na versão, no canto do menu, para baixar.", "");
-        _alertNav = u.Url;
-        _tray?.ShowBalloonTip(15000, "Versão nova do Melhora Aí", "Clique aqui para abrir a página de download.", System.Windows.Forms.ToolTipIcon.Info);
+        AddEvent("", "Versão nova do Melhora Aí", "Clique na versão, no canto do menu, para atualizar.", "");
+        _alertNav = UpdateNav;
+        _tray?.ShowBalloonTip(15000, "Versão nova do Melhora Aí", "Clique aqui para atualizar (o app baixa, confere e reabre sozinho).", System.Windows.Forms.ToolTipIcon.Info);
     }
 
-    private void SideVersion_Click(object sender, MouseButtonEventArgs e)
+    private const string UpdateNav = "update";
+
+    private async void SideVersion_Click(object sender, MouseButtonEventArgs e) => await AskUpdateAsync();
+
+    private async Task AskUpdateAsync()
     {
-        if (_update != null) OpenInBrowser(_update.Url);
+        if (_update == null || _updating) return;
+        var r = MessageBox.Show(this,
+            "Há uma versão nova do Melhora Aí.\n\nAtualizar agora? O app baixa a versão nova (cerca de 190 MB), confere se o arquivo é o " +
+            "publicado no GitHub e reabre sozinho. Testes e benchmarks em andamento serão interrompidos.\n\n" +
+            "Não = abrir a página de download no navegador.",
+            "MELHORA AÍ · Atualização", MessageBoxButton.YesNoCancel, MessageBoxImage.Question, MessageBoxResult.Yes);
+        if (r == MessageBoxResult.Yes) await InstallUpdateAsync();
+        else if (r == MessageBoxResult.No) OpenInBrowser(_update.Url);
+    }
+
+    private async Task InstallUpdateAsync()
+    {
+        string? exe = Environment.ProcessPath;
+        // rodando pelo "dotnet" (desenvolvimento) não há .exe próprio para trocar
+        if (exe == null || !exe.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)
+            || Path.GetFileNameWithoutExtension(exe).Equals("dotnet", StringComparison.OrdinalIgnoreCase))
+        {
+            OpenInBrowser(_update!.Url);
+            return;
+        }
+        _updating = true;
+        int shown = -1;
+        try
+        {
+            string file = await UpdateInstaller.DownloadAsync(exe, p =>
+            {
+                int pct = (int)(p * 100);
+                if (pct == shown) return;
+                shown = pct;
+                Dispatcher.BeginInvoke(() => { if (_updating) SideVersion.Text = $"Baixando a versão nova… {pct}%"; });
+            }, CancellationToken.None);
+            SideVersion.Text = "Instalando a versão nova…";
+            UpdateInstaller.Swap(exe, file);
+            try { UpdateInstaller.StartNew(exe); }
+            catch { UpdateInstaller.Revert(exe); throw; }
+            ExitApp();
+        }
+        catch (Exception ex)
+        {
+            _updating = false;
+            try { File.Delete(UpdateInstaller.NewPath(exe)); } catch { }
+            SideVersion.Text = $"v{UpdateChecker.Version} · versão nova disponível";
+            MessageBox.Show(this, "Não foi possível atualizar: " + ex.Message + "\n\nO Melhora Aí continua na versão atual. Você pode baixar pela página de download.",
+                "MELHORA AÍ · Atualização", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
     }
 
     /// <summary>Abre pelo Explorer, para o navegador não herdar o modo administrador do app.</summary>

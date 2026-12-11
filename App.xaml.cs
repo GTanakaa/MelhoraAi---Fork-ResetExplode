@@ -15,6 +15,14 @@ public partial class App : Application
 
     protected override void OnStartup(StartupEventArgs e)
     {
+        // Aberto pela atualização: espera a versão antiga fechar (até 20 s), senão a trava abaixo faria esta desistir
+        int i = Array.IndexOf(e.Args, "--after-update");
+        if (i >= 0 && i + 1 < e.Args.Length && int.TryParse(e.Args[i + 1], out int oldPid))
+        {
+            try { using var old = System.Diagnostics.Process.GetProcessById(oldPid); old.WaitForExit(20000); }
+            catch (ArgumentException) { } // já fechou
+        }
+
         bool first;
         try { _single = new Mutex(true, @"Local\ResetExplode.SingleInstance", out first); }
         catch (UnauthorizedAccessException) { first = false; } // criado por outra instância com outro nível de permissão

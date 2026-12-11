@@ -33,8 +33,8 @@ public partial class MainWindow
         if (_settings.AlertsEnabled) _alertTimer.Start();
         _tray!.BalloonTipClicked += (_, _) =>
         {
-            if (_alertNav?.StartsWith("https://") == true) { OpenInBrowser(_alertNav); return; } // aviso de versão nova
             ShowFromTray();
+            if (_alertNav == UpdateNav) { _ = AskUpdateAsync(); return; } // aviso de versão nova
             if (_alertNav != null && FindName(_alertNav) is RadioButton nav) nav.IsChecked = true;
         };
     }

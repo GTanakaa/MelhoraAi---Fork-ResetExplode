@@ -28,5 +28,6 @@ OBSERVAÇÕES
 
 ATUALIZAÇÕES
 - Uma vez por dia o app consulta a página de downloads no GitHub (só leitura, sem enviar dados seus) e avisa quando
-  há versão nova. Ele não baixa nada sozinho: o aviso abre a página para você baixar o MelhoraAi.exe novo.
+  há versão nova. Ele não baixa nada sem você pedir: ao clicar no aviso (ou na versão, no rodapé do menu) ele pergunta se
+  pode atualizar; se sim, baixa o MelhoraAi.exe novo, confere o código SHA-256 publicado na página e reabre sozinho.
   Downloads: https://github.com/GTanakaa/MelhoraAi---Fork-ResetExplode/releases/latest
