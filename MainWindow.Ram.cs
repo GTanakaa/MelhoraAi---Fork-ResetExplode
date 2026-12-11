@@ -3,7 +3,7 @@ using System.Windows;
 
 namespace ResetExplode;
 
-/// <summary>Aba RESET EXPLODE · Memória RAM.</summary>
+/// <summary>Aba MELHORA AÍ · Memória RAM.</summary>
 public partial class MainWindow
 {
     private async void ScanRam()

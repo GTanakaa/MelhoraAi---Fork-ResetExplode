@@ -22,7 +22,7 @@ public sealed record CheckFinding(bool? Ok, string Title, string Detail)
     public bool HasFix => Fix != null;
 }
 
-/// <summary>Aba RESET EXPLODE · Memória RAM: confere a configuração dos pentes. Só leitura.</summary>
+/// <summary>Aba MELHORA AÍ · Memória RAM: confere a configuração dos pentes. Só leitura.</summary>
 public static class RamCheck
 {
     private const int Ddr4 = 26, Ddr5 = 34;
