@@ -47,7 +47,7 @@ public static class DiskCleaner
         string localLow = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "AppData", "LocalLow");
         string progData = Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
         string win = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
-        return new()
+        return new CleanCategory[]
         {
             new() { Key = "temp", Title = "Arquivos temporários", Selected = true, MinAge = TimeSpan.FromDays(1),
                     Detail = "Sobras de instaladores e programas, com mais de 1 dia (os recentes ficam, podem estar em uso).",
@@ -55,23 +55,39 @@ public static class DiskCleaner
             new() { Key = "wu", Title = "Restos do Windows Update", Selected = true, MinAge = TimeSpan.FromDays(1),
                     Detail = "Arquivos de atualizações que já foram instaladas. Se precisar, o Windows baixa de novo.",
                     Roots = new[] { Path.Combine(win, "SoftwareDistribution", "Download") } },
-            new() { Key = "shaders", Title = "Cache de shaders (DirectX, NVIDIA, AMD e Intel)",
-                    Detail = "Limpe se os jogos começaram a engasgar depois de atualizar o driver ou trocar de placa. " +
-                             "Nas primeiras partidas depois disso os jogos montam o cache de novo e podem engasgar um pouco.",
-                    Roots = new[]
-                    {
-                        Path.Combine(local, "D3DSCache"),
-                        Path.Combine(local, "NVIDIA", "DXCache"), Path.Combine(local, "NVIDIA", "GLCache"),
-                        Path.Combine(localLow, "NVIDIA", "PerDriverVersion", "DXCache"), Path.Combine(localLow, "NVIDIA", "PerDriverVersion", "GLCache"),
-                        Path.Combine(progData, "NVIDIA Corporation", "NV_Cache"),
-                        Path.Combine(local, "AMD", "DxCache"), Path.Combine(local, "AMD", "DxcCache"), Path.Combine(local, "AMD", "Dx9Cache"),
-                        Path.Combine(local, "AMD", "VkCache"), Path.Combine(local, "AMD", "GLCache"),
-                        Path.Combine(localLow, "Intel", "ShaderCache"),
-                    } },
+        }
+        .Concat(Shaders(local, localLow, progData).Where(c => c.Key == "shaders-dx" || c.Roots.Any(Directory.Exists))) // só fabricantes deste PC
+        .Concat(new CleanCategory[]
+        {
             new() { Key = "recycle", Title = "Lixeira", RecycleBin = true,
                     Detail = "Apaga de vez o que está na lixeira, em todos os discos. Não dá para desfazer." },
-        };
+        }).ToList();
     }
+
+    private const string ShaderHint = "Limpe se os jogos começaram a engasgar depois de atualizar o driver ou trocar de placa. " +
+                                      "Nas primeiras partidas depois disso os jogos montam o cache de novo e podem engasgar um pouco.";
+
+    /// <summary>Cache de shaders separado por quem o cria: o do Windows (DirectX) e o de cada fabricante de placa.</summary>
+    private static IEnumerable<CleanCategory> Shaders(string local, string localLow, string progData) => new CleanCategory[]
+    {
+        new() { Key = "shaders-dx", Title = "Cache de shaders do DirectX (Windows)", Detail = ShaderHint,
+                Roots = new[] { Path.Combine(local, "D3DSCache") } },
+        new() { Key = "shaders-nvidia", Title = "Cache de shaders da NVIDIA", Detail = ShaderHint,
+                Roots = new[]
+                {
+                    Path.Combine(local, "NVIDIA", "DXCache"), Path.Combine(local, "NVIDIA", "GLCache"),
+                    Path.Combine(localLow, "NVIDIA", "PerDriverVersion", "DXCache"), Path.Combine(localLow, "NVIDIA", "PerDriverVersion", "GLCache"),
+                    Path.Combine(progData, "NVIDIA Corporation", "NV_Cache"),
+                } },
+        new() { Key = "shaders-amd", Title = "Cache de shaders da AMD", Detail = ShaderHint,
+                Roots = new[]
+                {
+                    Path.Combine(local, "AMD", "DxCache"), Path.Combine(local, "AMD", "DxcCache"), Path.Combine(local, "AMD", "Dx9Cache"),
+                    Path.Combine(local, "AMD", "VkCache"), Path.Combine(local, "AMD", "GLCache"),
+                } },
+        new() { Key = "shaders-intel", Title = "Cache de shaders da Intel", Detail = ShaderHint,
+                Roots = new[] { Path.Combine(localLow, "Intel", "ShaderCache") } },
+    };
 
     /// <summary>Recusa raiz de disco, a pasta do Windows, o perfil e as pastas de dados inteiras: só subpastas específicas.</summary>
     public static bool IsSafeRoot(string root)

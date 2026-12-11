@@ -29,11 +29,12 @@ public partial class MainWindow
             var now = DateTime.UtcNow;
             var sizes = await Task.Run(() => cats.Select(c => { try { return DiskCleaner.Measure(c, now); } catch { return 0L; } }).ToList());
             for (int i = 0; i < cats.Count; i++) cats[i].Bytes = sizes[i];
-            var shaders = cats.FirstOrDefault(c => c.Key == "shaders");
-            CleanTip.Text = shaders?.Bytes > 20L * 1024 * 1024 * 1024
-                ? $"O cache de shaders está com {DriveCard.Fmt(shaders.Bytes)}. Para não crescer tanto de novo: Painel de Controle NVIDIA → " +
-                  "Gerenciar as configurações em 3D → Tamanho do cache do sombreador → 10 GB (na AMD: Adrenalin → Gráficos → Cache de shaders)."
-                : "";
+            var big = cats.Where(c => c.Key is "shaders-nvidia" or "shaders-amd" && c.Bytes > 20L * 1024 * 1024 * 1024).ToList();
+            CleanTip.Text = string.Join("\n", big.Select(c => c.Key == "shaders-nvidia"
+                ? $"O cache de shaders da NVIDIA está com {DriveCard.Fmt(c.Bytes)}. Para não crescer tanto de novo: Painel de Controle NVIDIA → " +
+                  "Gerenciar as configurações em 3D → Tamanho do cache do sombreador → 10 GB."
+                : $"O cache de shaders da AMD está com {DriveCard.Fmt(c.Bytes)}. A AMD não deixa limitar o tamanho; " +
+                  "limpe por aqui de vez em quando (ou em Adrenalin → Jogos → Gráficos → Avançado → Redefinir cache de shaders)."));
         }
         finally
         {
