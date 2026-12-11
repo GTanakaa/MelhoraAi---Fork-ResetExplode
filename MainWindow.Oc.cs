@@ -152,6 +152,13 @@ public partial class MainWindow
         {
             return;
         }
+        // Dois programas mexendo na placa brigam entre si: o Afterburner reaplica o perfil dele por cima.
+        if (Process.GetProcessesByName("MSIAfterburner").Length > 0 &&
+            MessageBox.Show("O MSI Afterburner está aberto. Se você já fez undervolt/overclock nele, aplicar aqui pode somar ou brigar com o ajuste dele.\n\nAplicar mesmo assim?",
+                "MELHORA AÍ", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
+        {
+            return;
+        }
         List<string> list = new List<string>();
         int code = Nvml.SetPowerLimitMw(ocGpu, (uint)(OcPower.Value * 1000.0));
         string text = Nvml.Explain(code);

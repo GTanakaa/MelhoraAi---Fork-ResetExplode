@@ -32,12 +32,12 @@ public sealed record TuneState(string Gpu, string Vendor, int? CoreOffset, int? 
 
 public sealed record TuneAdvice(string Verdict, List<string> Steps, string Reference, List<string> Method);
 
-/// <summary>Programa de ajuste da placa (Afterburner, AMD Software). Exe nulo = não instalado.</summary>
-public sealed record TuneTool(string Name, string? Exe, string Download, string Why)
+/// <summary>Programa de ajuste da placa (Afterburner, AMD Software). Exe nulo = não instalado. InApp = aba MELHORA OC deste app.</summary>
+public sealed record TuneTool(string Name, string? Exe, string Download, string Why, bool InApp = false)
 {
-    public bool Installed => Exe != null;
-    public string Status => Installed ? "INSTALADO" : "NÃO ENCONTRADO";
-    public string ActionLabel => Installed ? "ABRIR" : "BAIXAR (SITE OFICIAL)";
+    public bool Installed => InApp || Exe != null;
+    public string Status => InApp ? "NESTE APP" : Installed ? "INSTALADO" : "NÃO ENCONTRADO";
+    public string ActionLabel => InApp ? "ABRIR AQUI" : Installed ? "ABRIR" : "BAIXAR (SITE OFICIAL)";
 }
 
 /// <summary>
@@ -170,7 +170,9 @@ public static class GpuTuneAdvisor
         var ab = new TuneTool("MSI Afterburner", FindAfterburner(), "https://www.msi.com/Landing/afterburner/graphics-cards",
             s.Vendor == "AMD" ? "Também ajusta Radeon, mas nas mais recentes o controle de tensão costuma ser limitado. Use se preferir a interface dele."
                               : "Ferramenta mais usada para undervolt e overclock em placas NVIDIA (curva de tensão com Ctrl+F).");
-        if (s.Vendor != "AMD") return [ab];
+        if (s.Vendor != "AMD")
+            return [new TuneTool("MELHORA OC (dentro do app)", null, "", "Ajusta aqui mesmo, pelo driver oficial: limite de energia e teto de clock (undervolt simples). " +
+                "Volta ao padrão ao reiniciar o PC. Para a curva ponto a ponto, use o Afterburner; não use os dois ao mesmo tempo.", InApp: true), ab];
         var amd = new TuneTool("AMD Software (Adrenalin)", Existing(@"C:\Program Files\AMD\CNext\CNext\RadeonSoftware.exe"),
             "https://www.amd.com/en/support/download/drivers.html",
             IsPolaris(s.Gpu) ? "Recomendado para RX 400/500: tem a tabela de estados com clock e tensão de cada um."

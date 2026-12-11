@@ -2821,7 +2821,7 @@
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
                                 <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
-                                    <Button Style="{StaticResource OutlineButton}" Content="TESTE DE ESTRESSE" Padding="12,5" FontSize="11" Click="TuneStress_Click"/>
+                                    <Button Style="{StaticResource OutlineButton}" Content="TESTAR MEU AJUSTE" Padding="12,5" FontSize="11" Click="TuneStress_Click"/>
                                     <Button Style="{StaticResource OutlineButton}" Content="QUEDAS E REINÍCIOS" Padding="12,5" FontSize="11" Margin="10,0,0,0" Click="TuneCrash_Click"/>
                                 </StackPanel>
                             </StackPanel>

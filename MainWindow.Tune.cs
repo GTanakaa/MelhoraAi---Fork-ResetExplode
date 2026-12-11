@@ -45,13 +45,15 @@ public partial class MainWindow
 
     private void BtnTuneScan_Click(object sender, RoutedEventArgs e) => RunTune();
     private void TuneOption_Click(object sender, RoutedEventArgs e) => ShowTuneAdvice();
-    private void TuneStress_Click(object sender, RoutedEventArgs e) => NavStress.IsChecked = true;
+    // O verificador da aba MELHORA OC dá veredito (estável/instável), temperatura máxima e erros do driver.
+    private void TuneStress_Click(object sender, RoutedEventArgs e) => NavOc.IsChecked = true;
     private void TuneCrash_Click(object sender, RoutedEventArgs e) => NavCrash.IsChecked = true;
 
     // Abre o programa instalado; se não estiver, só abre a página oficial de download no navegador (nada é baixado pelo app).
     private void TuneTool_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not FrameworkElement { Tag: TuneTool t }) return;
+        if (t.InApp) { NavOc.IsChecked = true; return; }
         try
         {
             System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(t.Exe ?? t.Download)
