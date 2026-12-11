@@ -137,7 +137,7 @@ public partial class MainWindow
             Title = "Exportar relatório",
             Filter = "Relatório HTML (*.html)|*.html|Dados JSON (*.json)|*.json",
             DefaultExt = ".html",
-            FileName = $"RESET-EXPLODE-relatorio-{DateTime.Now:yyyyMMdd-HHmm}",
+            FileName = $"MELHORA-AI-relatorio-{DateTime.Now:yyyyMMdd-HHmm}",
         };
         if (dlg.ShowDialog(this) != true) return;
         string path = dlg.FileName;
@@ -152,7 +152,6 @@ public partial class MainWindow
             var data = new ReportData
             {
                 Date = DateTime.Now,
-                Machine = Environment.MachineName,
                 AppVersion = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "",
                 LogoBase64 = LoadLogoBase64(),
                 System = (InfoCategories.ItemsSource as IEnumerable<InfoNode> ?? Enumerable.Empty<InfoNode>())
@@ -163,11 +162,11 @@ public partial class MainWindow
                 Benchmarks = BuildBenchList(),
             };
             var disks = await Task.Run(() => DiskHealth.Read(sensorsSnapshot));
-            data.Disks.AddRange(disks.Select(d => new ReportDisk(d.Title, d.Meta, d.VerdictText, d.Reasons, d.Metrics)));
+            data.Disks.AddRange(disks.Select(ReportBuilder.ToDisk));
             var power = await Task.Run(() => BatteryInfo.Read(sensorsSnapshot));
-            data.Power.AddRange(power.Select(d => new ReportDisk(d.Title, d.Meta, d.VerdictText, d.Reasons, d.Metrics)));
+            data.Power.AddRange(power.Select(ReportBuilder.ToDisk));
             if (_lastNet != null)
-                data.Network.AddRange(_lastNet.Select(d => new ReportDisk(d.Title, d.Meta, d.VerdictText, d.Reasons, d.Metrics)));
+                data.Network.AddRange(_lastNet.Select(ReportBuilder.ToDisk));
 
             string text = json ? ReportBuilder.Json(data) : ReportBuilder.Html(data);
             await File.WriteAllTextAsync(path, text, new UTF8Encoding(true));

@@ -1,4 +1,5 @@
 ﻿using System.Net;
+using System.Text.RegularExpressions;
 using System.Text;
 using System.Text.Json;
 
@@ -14,7 +15,6 @@ public sealed record ReportGpu(string Name, string Subtitle, List<ReportNode> Se
 public sealed class ReportData
 {
     public DateTime Date { get; init; } = DateTime.Now;
-    public string Machine { get; init; } = Environment.MachineName;
     public string AppVersion { get; init; } = "";
     public string? LogoBase64 { get; init; }
     public List<ReportNode> System { get; init; } = new();
@@ -26,14 +26,29 @@ public sealed class ReportData
     public List<ReportBench> Benchmarks { get; init; } = new();
 }
 
-/// <summary>Gera o relatório em HTML (arquivo único, abre em qualquer navegador) ou JSON. Números de série ficam de fora.</summary>
+/// <summary>
+/// Gera o relatório em HTML (arquivo único, abre em qualquer navegador) ou JSON. Privacidade: o relatório costuma ser enviado a
+/// terceiros, então só leva hardware e medições. Ficam de fora nome do computador, números de série e endereços de rede (IP,
+/// gateway, DNS, MAC).
+/// </summary>
 public static class ReportBuilder
 {
+    private static readonly Regex PrivateLabel = new(@"s[ée]rie|serial|nome do computador|\bIP\b|gateway|\bDNS\b|\bMAC\b|endere[çc]o",
+                                                     RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    private static readonly Regex Address = new(@"\s*\((?:\d{1,3}(?:\.\d{1,3}){3}|[0-9a-f]*:[0-9a-f:]+)\)", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    public static bool IsPrivate(string label) => PrivateLabel.IsMatch(label);
+
+    /// <summary>Métricas sem itens privados; endereços entre parênteses no nome (ex.: "Roteador (192.168.0.1)") são tirados.</summary>
+    public static List<KeyValuePair<string, string>> Safe(IEnumerable<KeyValuePair<string, string>> metrics) =>
+        metrics.Where(m => !IsPrivate(m.Key)).Select(m => new KeyValuePair<string, string>(Address.Replace(m.Key, ""), m.Value)).ToList();
+
+    public static ReportDisk ToDisk(DiskHealthCard c) => new(c.Title, c.Meta, c.VerdictText, c.Reasons, Safe(c.Metrics));
+
     public static ReportNode? ToNode(InfoNode n)
     {
         string h = n.Header ?? "";
-        // privacidade: o relatório costuma ser enviado a terceiros
-        if (h.Contains("série", StringComparison.OrdinalIgnoreCase) || h.Contains("serial", StringComparison.OrdinalIgnoreCase)) return null;
+        if (IsPrivate(h)) return null;
         var kids = n.Children.Select(ToNode).Where(k => k != null).Cast<ReportNode>().ToList();
         return new ReportNode(h, string.IsNullOrEmpty(n.Value) ? null : n.Value, kids.Count > 0 ? kids : null);
     }
@@ -41,7 +56,6 @@ public static class ReportBuilder
     public static string Json(ReportData d) => JsonSerializer.Serialize(new
     {
         gerado_em = d.Date.ToString("s"),
-        computador = d.Machine,
         versao_do_programa = d.AppVersion,
         sistema = d.System,
         placas_de_video = d.Gpus,
@@ -83,14 +97,14 @@ public static class ReportBuilder
     {
         var sb = new StringBuilder(64 * 1024);
         sb.Append("<!doctype html><html lang=\"pt-BR\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">");
-        sb.Append($"<title>MELHORA AÍ · Relatório · {E(d.Machine)}</title><style>{Css}</style></head><body><div class=\"wrap\">");
+        sb.Append($"<title>MELHORA AÍ · Relatório de hardware</title><style>{Css}</style></head><body><div class=\"wrap\">");
 
         sb.Append("<header>");
         if (!string.IsNullOrEmpty(d.LogoBase64)) sb.Append($"<img class=\"logo\" alt=\"\" src=\"data:image/png;base64,{d.LogoBase64}\">");
-        sb.Append($"<div><h1>MELHORA AÍ</h1><p class=\"sub\">Relatório de hardware · {E(d.Machine)} · {d.Date:dd/MM/yyyy HH:mm}");
+        sb.Append($"<div><h1>MELHORA AÍ</h1><p class=\"sub\">Relatório de hardware · {d.Date:dd/MM/yyyy HH:mm}");
         if (d.AppVersion.Length > 0) sb.Append($" · v{E(d.AppVersion)}");
         sb.Append("</p></div></header>");
-        sb.Append("<p class=\"note\">Números de série foram omitidos deste relatório.</p>");
+        sb.Append("<p class=\"note\">Sem dados pessoais: nome do computador, números de série e endereços de rede ficam fora deste relatório.</p>");
 
         // Resumo dos discos no topo (o que mais interessa de imediato)
         Section(sb, "Saúde dos discos", d.Disks);
