@@ -908,6 +908,7 @@ public partial class MainWindow : Window
         }
         RefreshApps();
         UpdateRamStatus();
+        _ = InitCleanAsync();
     }
 
     private void UpdateRamStatus()

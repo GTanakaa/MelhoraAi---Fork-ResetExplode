@@ -2281,6 +2281,47 @@
                             </Grid>
                         </Border>
 
+                        <!-- Limpeza de disco -->
+                        <Border Style="{StaticResource CardBorder}" Margin="0,0,0,14">
+                            <StackPanel>
+                                <Grid Margin="0,0,0,6">
+                                    <TextBlock Text="LIMPEZA DE DISCO" Style="{StaticResource Label}"/>
+                                    <TextBlock x:Name="CleanTotal" FontFamily="{StaticResource Mono}" HorizontalAlignment="Right"/>
+                                </Grid>
+                                <TextBlock Foreground="{DynamicResource Faint}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,10">
+                                    Mede antes de apagar. Só apaga arquivos destas pastas, pula o que estiver em uso e nunca mexe em documentos,
+                                    fotos, downloads ou jogos.
+                                </TextBlock>
+                                <ItemsControl x:Name="CleanItems">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="0,8">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <CheckBox IsChecked="{Binding Selected}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                                    <StackPanel Grid.Column="1" Margin="0,0,16,0">
+                                                        <TextBlock Text="{Binding Title}"/>
+                                                        <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource Faint}" FontSize="11" TextWrapping="Wrap"/>
+                                                    </StackPanel>
+                                                    <TextBlock Grid.Column="2" Text="{Binding SizeText}" FontFamily="{StaticResource Mono}" VerticalAlignment="Center"/>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock x:Name="CleanTip" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                                <TextBlock x:Name="CleanResultText" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                                <WrapPanel Margin="0,10,0,0">
+                                    <Button x:Name="BtnClean" Style="{StaticResource PrimaryButton}" Content="LIMPAR MARCADOS" Padding="20,10" Margin="0,0,8,0" Click="BtnClean_Click"/>
+                                    <Button x:Name="BtnCleanScan" Style="{StaticResource OutlineButton}" Content="MEDIR DE NOVO" Padding="14,10" Click="BtnCleanScan_Click"/>
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
+
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>

@@ -104,6 +104,7 @@ public static class GameSessionReport
         if (stutter)
         {
             steps.Add("Engasgos: jogue o mesmo trecho duas vezes. Se só a primeira engasga, é compilação de shader (normal nas primeiras partidas após atualizar jogo ou driver).");
+            steps.Add("Se os engasgos começaram depois de atualizar o driver ou trocar de placa, limpe o cache de shaders em MELHORA OTIMIZA → Limpeza de disco.");
             steps.Add("Deixe o jogo num SSD, desligue a gravação em segundo plano (Game DVR) e feche overlays que não usa.");
         }
         if (kind == Limiter.Cpu || unstable || stutter)
