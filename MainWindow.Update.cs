@@ -11,11 +11,13 @@ public partial class MainWindow
 {
     private UpdateInfo? _update;
     private DispatcherTimer? _updateTimer;
-    private bool _updating;
+    private bool _updating, _checkingUpdate;
 
     private void InitUpdates()
     {
         SideVersion.Text = $"v{UpdateChecker.Version}";
+        SideVersion.Cursor = Cursors.Hand;
+        SideVersion.ToolTip = "Clique para procurar atualização";
         // depois de uma atualização: apaga a versão antiga (ela pode levar uns segundos para soltar o arquivo)
         if (Environment.ProcessPath is string me) _ = Task.Run(() => UpdateInstaller.CleanUp(me));
         if (!_settings.CheckUpdates) return;
@@ -28,20 +30,42 @@ public partial class MainWindow
         _updateTimer.Start();
     }
 
-    private async Task CheckUpdateAsync()
+    /// <summary>manual = pedido pelo usuário (rodapé ou ícone): sempre responde, mesmo quando não há versão nova.</summary>
+    private async Task CheckUpdateAsync(bool manual = false)
     {
+        if (_checkingUpdate || _updating) return;
+        _checkingUpdate = true;
+        string before = SideVersion.Text;
+        if (manual) SideVersion.Text = "Procurando atualização…";
         UpdateInfo? u;
         try { u = await UpdateChecker.CheckAsync(UpdateChecker.BuildSha); }
-        catch { return; } // sem internet ou GitHub fora do ar: tenta de novo amanhã
-        if (u == null) return;
+        catch
+        {
+            // sem internet ou GitHub fora do ar: no automático, tenta de novo amanhã
+            if (manual) UpdateMessage("Não foi possível falar com o GitHub agora. Confira a internet e tente de novo.");
+            return;
+        }
+        finally
+        {
+            _checkingUpdate = false;
+            if (manual) SideVersion.Text = before;
+        }
+        if (u == null)
+        {
+            if (manual) UpdateMessage(UpdateChecker.BuildSha == null
+                ? "Esta cópia foi gerada fora da página de download e não recebe atualizações automáticas."
+                : $"Você já está na versão mais recente (v{UpdateChecker.Version}).");
+            return;
+        }
 
         _update = u;
         SideVersion.Text = $"v{UpdateChecker.Version} · versão nova disponível";
         SideVersion.Foreground = Fg;
         SideVersion.TextDecorations = TextDecorations.Underline;
         SideVersion.Cursor = Cursors.Hand;
-        SideVersion.ToolTip = "Abrir a página de download do Melhora Aí";
+        SideVersion.ToolTip = "Clique para atualizar";
 
+        if (manual) { await AskUpdateAsync(); return; }
         if (_settings.UpdateNotifiedSha == u.Sha) return; // já avisou desta versão
         _settings.UpdateNotifiedSha = u.Sha;
         try { _settings.Save(); } catch { }
@@ -52,7 +76,14 @@ public partial class MainWindow
 
     private const string UpdateNav = "update";
 
-    private async void SideVersion_Click(object sender, MouseButtonEventArgs e) => await AskUpdateAsync();
+    private async void SideVersion_Click(object sender, MouseButtonEventArgs e)
+    {
+        if (_update != null) await AskUpdateAsync();
+        else await CheckUpdateAsync(manual: true);
+    }
+
+    private void UpdateMessage(string text) =>
+        MessageBox.Show(this, text, "MELHORA AÍ · Atualização", MessageBoxButton.OK, MessageBoxImage.Information);
 
     private async Task AskUpdateAsync()
     {

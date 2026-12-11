@@ -53,7 +53,7 @@ public static class UpdateChecker
         return doc.RootElement.TryGetProperty("status", out var s) && s.GetString() == "ahead";
     }
 
-    /// <summary>Versão nova disponível, ou null (em dia, sem internet, GitHub fora do ar ou .exe de código não enviado).</summary>
+    /// <summary>Versão nova disponível, ou null (em dia, sem página de download ou .exe de código não enviado). Sem internet ou GitHub fora do ar: exceção.</summary>
     public static async Task<UpdateInfo?> CheckAsync(string? mySha, CancellationToken ct = default)
     {
         if (mySha == null) return null;
@@ -62,12 +62,14 @@ public static class UpdateChecker
         http.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
 
         using var rel = await http.GetAsync($"https://api.github.com/repos/{Repo}/releases/tags/latest", ct);
-        if (!rel.IsSuccessStatusCode) return null;
+        if (rel.StatusCode == System.Net.HttpStatusCode.NotFound) return null; // ainda não há página de download
+        rel.EnsureSuccessStatusCode();
         var info = ParseRelease(await rel.Content.ReadAsStringAsync(ct));
         if (info == null || info.Sha.StartsWith(mySha) || mySha.StartsWith(info.Sha)) return null;
 
         using var cmp = await http.GetAsync($"https://api.github.com/repos/{Repo}/compare/{mySha}...{info.Sha}", ct);
-        if (!cmp.IsSuccessStatusCode) return null; // 404: este .exe veio de um commit que não está no GitHub
+        if (cmp.StatusCode == System.Net.HttpStatusCode.NotFound) return null; // este .exe veio de um commit que não está no GitHub
+        cmp.EnsureSuccessStatusCode();
         return ReleaseIsNewer(await cmp.Content.ReadAsStringAsync(ct)) ? info : null;
     }
 }

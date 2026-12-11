@@ -14,7 +14,10 @@
 - **Alertas:** temperatura alta durante uso pesado, quedas e reinícios novos, erros de hardware e disco com sinais de falha,
   pela notificação do Windows (clicar abre a página certa).
 - **Atualização em um clique:** o app confere esta página de downloads uma vez por dia; quando há versão nova, um clique no
-  aviso baixa o .exe novo, confere o SHA-256 publicado aqui e reabre o app já atualizado.
+  aviso baixa o .exe novo, confere o SHA-256 publicado aqui e reabre o app já atualizado. Para procurar na hora, clique
+  na versão no rodapé do menu ou em "Procurar atualização" no ícone perto do relógio.
+- **Limpeza de disco (MELHORA OTIMIZA):** mede antes e apaga só o marcado: temporários, restos do Windows Update, lixeira
+  e cache de shaders (DirectX, NVIDIA, AMD, Intel), que resolve engasgos que começaram depois de atualizar o driver.
 - **Relatório sem dados pessoais:** nome do computador, números de série e endereços de rede ficam fora do relatório exportado.
 
 **Diagnóstico e ajustes**

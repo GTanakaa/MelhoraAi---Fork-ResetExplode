@@ -36,7 +36,12 @@ public partial class MainWindow
         });
         var alerts = new Forms.ToolStripMenuItem("Alertas (temperatura, quedas, disco)", null, (_, _) => SetAlerts(!_settings.AlertsEnabled));
         var boot = new Forms.ToolStripMenuItem("Iniciar com o Windows", null, async (_, _) => await ToggleAutoStartAsync());
-        menu.Items.AddRange(new Forms.ToolStripItem[] { open, new Forms.ToolStripSeparator(), gm, alerts, boot, new Forms.ToolStripSeparator() });
+        var update = new Forms.ToolStripMenuItem("Procurar atualização", null, async (_, _) =>
+        {
+            ShowFromTray(); // as perguntas e respostas aparecem na janela
+            if (_update != null) await AskUpdateAsync(); else await CheckUpdateAsync(manual: true);
+        });
+        menu.Items.AddRange(new Forms.ToolStripItem[] { open, new Forms.ToolStripSeparator(), gm, alerts, boot, update, new Forms.ToolStripSeparator() });
         menu.Items.Add("Sair", null, (_, _) => ExitApp());
         menu.Opening += (_, _) => { gm.Checked = _settings.AutoGameMode; alerts.Checked = _settings.AlertsEnabled; boot.Checked = AutoStart.IsEnabled(); };
 
