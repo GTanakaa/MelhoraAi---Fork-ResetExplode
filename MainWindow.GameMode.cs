@@ -31,9 +31,11 @@ public partial class MainWindow
         if (_settings.AutoGameMode) _ = StartGameModeAsync();
     }
 
-    private async void GmChk_Click(object sender, RoutedEventArgs e)
+    private async void GmChk_Click(object sender, RoutedEventArgs e) => await SetAutoGameModeAsync(GmChk.IsChecked == true);
+
+    private async Task SetAutoGameModeAsync(bool on)
     {
-        _settings.AutoGameMode = GmChk.IsChecked == true;
+        _settings.AutoGameMode = on;
         try { _settings.Save(); } catch { }
         if (_settings.AutoGameMode) await StartGameModeAsync();
         else
@@ -82,7 +84,7 @@ public partial class MainWindow
             GmStatus.Text = "Ligado, mas nenhum jogo tem perfil com prioridade ou Alto desempenho. Escolha um jogo e clique em PERFIL PARA MAIS FPS.";
         else
             GmStatus.Text = $"Vigiando {_gmTargets.Count} jogo(s): {string.Join(", ", _gmTargets.Select(t => t.Game).Take(4))}{(_gmTargets.Count > 4 ? "…" : "")}. " +
-                            "Deixe o Melhora Aí aberto (pode minimizar).";
+                            "Funciona com o Melhora Aí aberto ou escondido perto do relógio (ícone → Iniciar com o Windows, para valer sempre).";
     }
 
     private async Task GameModeTickAsync()

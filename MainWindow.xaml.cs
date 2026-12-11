@@ -100,7 +100,7 @@ public partial class MainWindow : Window
         UpdateDashboard();
 
         // A janela aparece já; as coletas pesadas (WMI, sensores, GPU) rodam em paralelo fora da thread da janela.
-        Loaded += async (_, _) => await LoadHardwareAsync();
+        Loaded += async (_, _) => await EnsureHardwareLoadedAsync();
 
         _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         _timer.Tick += (_, _) =>
@@ -108,6 +108,7 @@ public partial class MainWindow : Window
             // Durante a cena de GPU as leituras de sensores (NVML/driver) ficam pausadas: cada consulta trava o driver
             // por um instante e aparecia como engasgo no 1% low do benchmark.
             if (_gpuBenchActive) return;
+            if (!IsVisible && !NeedsLive) return; // escondido perto do relógio e ninguém usando os sensores: fica leve
             _monitor.Refresh();
             if (_monitor.IsOpen) StatusText.Text = $"{_monitor.Rows.Count} sensores · atualizado {DateTime.Now:HH:mm:ss}";
             UpdateStressPanel();
@@ -120,6 +121,7 @@ public partial class MainWindow : Window
         };
         _timer.Start();
         InitGameMode();
+        InitTray();
 
         StateChanged += (_, _) =>
         {
@@ -138,6 +140,7 @@ public partial class MainWindow : Window
             ShutdownInteg();
             _launchCts?.Cancel();
             StopGameModeOnExit();
+            if (_tray != null) { _tray.Visible = false; _tray.Dispose(); }
             _monitor.Dispose();
         };
     }
@@ -1398,6 +1401,11 @@ public partial class MainWindow : Window
         }
         else if (msg == 0x0219) // WM_DEVICECHANGE
             OnDeviceChange(wParam.ToInt32(), lParam);
+        else if (msg == ShowMeMessage) // outra cópia do app foi aberta: mostra esta
+        {
+            ShowFromTray();
+            handled = true;
+        }
         return IntPtr.Zero;
     }
 
@@ -1405,6 +1413,7 @@ public partial class MainWindow : Window
     {
         if (ChkOverlay.IsChecked == true)
         {
+            WakeForOverlay();
             _overlay ??= new OverlayWindow();
             ApplyOverlayOptions();
             _overlay.Show();
@@ -1417,6 +1426,7 @@ public partial class MainWindow : Window
         {
             _overlayTimer?.Stop();
             _overlay?.Hide();
+            if (!IsVisible && !NeedsLive) { _frames.Dispose(); _framesPaused = true; } // overlay desligado pelo atalho com a janela escondida
         }
     }
 

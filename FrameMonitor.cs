@@ -150,6 +150,7 @@ public sealed class FrameMonitor : IDisposable
     public void Dispose()
     {
         try { _session?.Source.StopProcessing(); } catch { }
+        _thread?.Join(2000); // um Start() logo depois (janela reaberta) precisa ver a captura anterior já parada
         _session?.Dispose();
         _session = null;
     }

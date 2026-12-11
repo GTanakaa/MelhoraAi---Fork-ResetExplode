@@ -10,9 +10,8 @@ public partial class App : Application
     private static Mutex? _single;
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr FindWindow(string? cls, string title);
-    [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr h, int cmd);
-    [DllImport("user32.dll")] private static extern bool IsIconic(IntPtr h);
-    [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr h);
+    [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr h, int msg, IntPtr w, IntPtr l);
+    [DllImport("user32.dll")] private static extern bool AllowSetForegroundWindow(int pid);
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -25,13 +24,16 @@ public partial class App : Application
             IntPtr h = FindWindow(null, "MELHORA AÍ");
             if (h != IntPtr.Zero)
             {
-                if (IsIconic(h)) ShowWindow(h, 9); // SW_RESTORE
-                SetForegroundWindow(h);
+                // a janela pode estar escondida perto do relógio: ela mesma se mostra ao receber o aviso
+                AllowSetForegroundWindow(-1);
+                PostMessage(h, ResetExplode.MainWindow.ShowMeMessage, IntPtr.Zero, IntPtr.Zero);
             }
             Shutdown();
             return;
         }
         base.OnStartup(e);
-        new MainWindow().Show();
+        var w = new MainWindow();
+        if (e.Args.Contains("--tray")) w.StartInTray(); // aberto pelo Windows: só o ícone perto do relógio
+        else w.Show();
     }
 }

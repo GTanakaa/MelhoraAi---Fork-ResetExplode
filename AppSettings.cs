@@ -61,6 +61,8 @@ public sealed class AppSettings
     public bool AutoGameMode { get; set; }
     /// <summary>Plano de energia a devolver se o app fechar no meio de um jogo com o Modo jogo ativo.</summary>
     public string? GameModePrevPlan { get; set; }
+    /// <summary>O aviso "continua perto do relógio" já apareceu uma vez.</summary>
+    public bool TrayHintShown { get; set; }
 
     // MELHORA OTIMIZA: valores originais dos ajustes do Windows antes da primeira alteração ("<ausente>" = não existia)
     public Dictionary<string, string?> TweakBackup { get; set; } = new();
