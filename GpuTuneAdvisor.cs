@@ -1,0 +1,252 @@
+using System.Diagnostics;
+using System.Diagnostics.Eventing.Reader;
+using System.IO;
+using System.Management;
+using System.Text.RegularExpressions;
+
+namespace ResetExplode;
+
+/// <summary>Um sinal de instabilidade encontrado no registro do Windows.</summary>
+public sealed record GpuSignal(DateTime When, string Kind, string Title, string Detail)
+{
+    public string WhenText => $"{When:dd/MM HH:mm}";
+}
+
+/// <summary>O que dá para saber do ajuste atual da placa sem mexer nela.</summary>
+public sealed record TuneState(string Gpu, string Vendor, int? CoreOffset, int? MemOffset, bool PowerChanged, bool Afterburner, bool Adrenalin)
+{
+    public string Summary
+    {
+        get
+        {
+            var p = new List<string> { Gpu.Length > 0 ? Gpu : "Placa de vídeo não identificada" };
+            if (CoreOffset is int c && c != 0) p.Add($"offset de núcleo {c:+#;-#} MHz");
+            if (MemOffset is int m && m != 0) p.Add($"offset de memória {m:+#;-#} MHz");
+            if (PowerChanged) p.Add("limite de energia alterado");
+            if (Afterburner) p.Add("MSI Afterburner aberto (curva/perfil dele não é visível para outros apps)");
+            if (Adrenalin) p.Add("AMD Software (Adrenalin) aberto");
+            return string.Join(" · ", p);
+        }
+    }
+}
+
+public sealed record TuneAdvice(string Verdict, List<string> Steps, string Reference, List<string> Method);
+
+/// <summary>
+/// Aba RESET DESEMPENHO · Assistente UV/OC: lê travamentos ligados à placa de vídeo e indica o caminho mais seguro.
+/// Só leitura: nunca altera a placa. Funciona com NVIDIA e AMD (os sinais vêm do registro do Windows).
+/// </summary>
+public static class GpuTuneAdvisor
+{
+    // Módulos do driver de vídeo / DirectX que aparecem como "módulo com falha" quando um jogo cai por GPU instável.
+    private static readonly string[] GpuModules =
+    [
+        "nvwgf2um", "nvd3dum", "nvoglv", "nvgpucomp", "nvcuda", "nvlddmkm", "nvapi",
+        "amdxx64", "amdxc64", "atiumd", "atidxx", "amdvlk", "atio6axx", "amdihk", "amdenc",
+        "d3d12core", "d3d11", "dxgi", "vulkan-1",
+    ];
+
+    // Telas azuis: códigos de vídeo apontam para a GPU; 0x124/0x101/0x1A/0x50 costumam ser CPU ou RAM.
+    private static readonly Dictionary<long, (string Kind, string Name)> BugChecks = new()
+    {
+        [0x116] = ("gpu", "VIDEO_TDR_FAILURE"), [0x117] = ("gpu", "VIDEO_TDR_TIMEOUT_DETECTED"),
+        [0x119] = ("gpu", "VIDEO_SCHEDULER_INTERNAL_ERROR"), [0x10E] = ("gpu", "VIDEO_MEMORY_MANAGEMENT_INTERNAL"),
+        [0x113] = ("gpu", "VIDEO_DXGKRNL_FATAL_ERROR"), [0x141] = ("gpu", "VIDEO_ENGINE_TIMEOUT_DETECTED"),
+        [0x124] = ("cpu", "WHEA_UNCORRECTABLE_ERROR"), [0x101] = ("cpu", "CLOCK_WATCHDOG_TIMEOUT"),
+        [0x1A] = ("cpu", "MEMORY_MANAGEMENT"), [0x50] = ("cpu", "PAGE_FAULT_IN_NONPAGED_AREA"),
+        [0x3B] = ("other", "SYSTEM_SERVICE_EXCEPTION"), [0xD1] = ("other", "DRIVER_IRQL_NOT_LESS_OR_EQUAL"),
+        [0x9F] = ("other", "DRIVER_POWER_STATE_FAILURE"),
+    };
+
+    // ------------------------------------------------------------------ leitura
+
+    public static TuneState ReadState()
+    {
+        string gpu = GpuName();
+        string vendor = Regex.IsMatch(gpu, "NVIDIA|GeForce|RTX|GTX", RegexOptions.IgnoreCase) ? "NVIDIA"
+                      : Regex.IsMatch(gpu, "AMD|Radeon", RegexOptions.IgnoreCase) ? "AMD" : "";
+        int? core = null, mem = null; bool power = false;
+        if (vendor == "NVIDIA" && Nvml.Devices() is { Count: > 0 } d)
+        {
+            var h = d[0].Handle;
+            core = Nvml.ClockOffsetMhz(h, Nvml.ClockGraphics);
+            mem = Nvml.ClockOffsetMhz(h, Nvml.ClockMem);
+            power = Nvml.PowerLimitMw(h) is uint lim && Nvml.PowerDefaultMw(h) is uint def && Math.Abs((long)lim - def) > 1000;
+        }
+        return new(gpu, vendor, core, mem, power, Running("MSIAfterburner"), Running("RadeonSoftware"));
+    }
+
+    private static bool Running(string name)
+    {
+        try { var p = Process.GetProcessesByName(name); foreach (var x in p) x.Dispose(); return p.Length > 0; }
+        catch { return false; }
+    }
+
+    private static string GpuName()
+    {
+        try
+        {
+            using var s = new ManagementObjectSearcher("SELECT Name FROM Win32_VideoController");
+            var names = s.Get().Cast<ManagementObject>().Select(m => m["Name"]?.ToString() ?? "").ToList();
+            return names.FirstOrDefault(n => Regex.IsMatch(n, "NVIDIA|GeForce|Radeon|AMD", RegexOptions.IgnoreCase)) ?? names.FirstOrDefault() ?? "";
+        }
+        catch { return ""; }
+    }
+
+    public static List<GpuSignal> ReadSignals(int days = 14)
+    {
+        string t = DateTime.Now.AddDays(-days).ToUniversalTime().ToString("o");
+        var list = new List<GpuSignal>();
+
+        foreach (var r in Read("System", $"*[System[((Provider[@Name='nvlddmkm'] and (EventID=13 or EventID=14 or EventID=153)) or (Provider[@Name='Display'] and EventID=4101) or (Provider[@Name='amdkmdag'] and (Level=1 or Level=2 or Level=3))) and TimeCreated[@SystemTime>='{t}']]]"))
+            list.Add(new(r.TimeCreated ?? DateTime.MinValue, "gpu", "Driver de vídeo reiniciou (TDR)", $"{r.ProviderName} {r.Id}: a placa parou de responder e o Windows reiniciou o driver."));
+
+        foreach (var r in Read("System", $"*[System[Provider[@Name='Microsoft-Windows-Kernel-Power'] and EventID=41 and TimeCreated[@SystemTime>='{t}']]]"))
+        {
+            long code = BugCheckOf(r);
+            if (code == 0) continue; // sem tela azul: queda de energia/travamento, já coberto na aba Quedas
+            var (kind, name) = BugChecks.GetValueOrDefault(code, ("other", "código desconhecido"));
+            list.Add(new(r.TimeCreated ?? DateTime.MinValue, kind, $"Tela azul 0x{code:X} ({name})",
+                         kind == "gpu" ? "Erro do subsistema de vídeo." : kind == "cpu" ? "Costuma ser CPU ou RAM instável, não a placa de vídeo." : "Driver ou software."));
+        }
+
+        foreach (var r in Read("System", $"*[System[Provider[@Name='Microsoft-Windows-WHEA-Logger'] and TimeCreated[@SystemTime>='{t}']]]"))
+            list.Add(new(r.TimeCreated ?? DateTime.MinValue, "cpu", "Erro de hardware (WHEA)", "CPU, RAM ou PCIe reportou erro."));
+
+        foreach (var r in Read("Application", $"*[System[Provider[@Name='Application Error'] and EventID=1000 and TimeCreated[@SystemTime>='{t}']]]"))
+        {
+            string app = Prop(r, 0), module = Prop(r, 3);
+            if (IsGpuModule(module))
+                list.Add(new(r.TimeCreated ?? DateTime.MinValue, "app", $"{app} fechou sozinho", $"Falha em {module}, que é do driver de vídeo/DirectX."));
+        }
+        return list.OrderByDescending(s => s.When).ToList();
+    }
+
+    internal static bool IsGpuModule(string module)
+    {
+        string m = Path.GetFileNameWithoutExtension(module).ToLowerInvariant();
+        return m.Length > 0 && GpuModules.Any(g => m.StartsWith(g, StringComparison.Ordinal));
+    }
+
+    private static long BugCheckOf(EventRecord r)
+    {
+        try
+        {
+            var x = System.Xml.Linq.XElement.Parse(r.ToXml());
+            var v = x.Descendants().FirstOrDefault(e => e.Name.LocalName == "Data" && e.Attribute("Name")?.Value == "BugcheckCode")?.Value;
+            return long.TryParse(v, out var c) ? c : 0;
+        }
+        catch { return 0; }
+    }
+
+    private static string Prop(EventRecord r, int i)
+    {
+        try { return r.Properties.Count > i ? r.Properties[i].Value?.ToString() ?? "" : ""; } catch { return ""; }
+    }
+
+    private static IEnumerable<EventRecord> Read(string log, string xpath)
+    {
+        EventLogReader reader;
+        try { reader = new EventLogReader(new EventLogQuery(log, PathType.LogName, xpath) { ReverseDirection = true }); }
+        catch { yield break; }
+        using (reader)
+            for (EventRecord? rec = reader.ReadEvent(); rec != null; rec = reader.ReadEvent())
+                using (rec) yield return rec;
+    }
+
+    // ------------------------------------------------------------------ diagnóstico
+
+    /// <param name="uv">O usuário fez undervolt.</param>
+    /// <param name="ocCore">Aumentou o clock do núcleo.</param>
+    /// <param name="ocMem">Aumentou o clock da memória de vídeo.</param>
+    public static TuneAdvice Advise(TuneState s, List<GpuSignal> signals, bool uv, bool ocCore, bool ocMem)
+    {
+        bool amd = s.Vendor == "AMD";
+        int gpu = signals.Count(x => x.Kind is "gpu" or "app");
+        int cpu = signals.Count(x => x.Kind == "cpu");
+        bool tuned = uv || ocCore || ocMem;
+        var steps = new List<string>();
+        string verdict;
+
+        if (gpu == 0 && cpu == 0)
+        {
+            verdict = tuned
+                ? "Nenhum sinal de instabilidade da placa nos últimos 14 dias. Seu ajuste parece estável."
+                : "Nenhum sinal de instabilidade da placa nos últimos 14 dias.";
+            if (tuned)
+            {
+                steps.Add("Confirme em jogos pesados em DirectX 12 (30 min ou mais): benchmark passando não garante estabilidade em todos os jogos.");
+                steps.Add("Se um jogo travar ou fechar sozinho, volte aqui: o assistente vai ler o que aconteceu.");
+            }
+            return new(verdict, steps, Reference(s.Gpu), Method(amd));
+        }
+
+        if (gpu > 0)
+        {
+            verdict = tuned
+                ? $"{gpu} travamentos ligados à placa de vídeo. Com undervolt/overclock ativo, a causa mais provável é o ajuste."
+                : $"{gpu} travamentos ligados à placa de vídeo, sem ajuste informado.";
+            // Ordem: primeiro o que mais causa travamento e é mais fácil de isolar.
+            if (ocMem)
+                steps.Add(amd ? "Volte a memória (VRAM) para o padrão ou reduza 50–100 MHz: overclock de memória é o que mais derruba jogos e é o mais fácil de isolar."
+                              : "Reduza o overclock de memória em 250–500 MHz (ou volte a 0): é o que mais derruba jogos e o mais fácil de isolar.");
+            if (uv)
+                steps.Add(amd ? "Diminua o undervolt em 10–20 mV (ex.: -100 mV → -80 mV). Muitas RX passam em benchmark com -100 mV e travam em jogo; -50 a -80 mV é o mais comum de ficar estável."
+                              : "Dê mais tensão ao ponto da curva: suba 1 ou 2 degraus (+12 a +25 mV) mantendo o clock, ou baixe o clock 15–30 MHz no mesmo mV.");
+            if (ocCore)
+                steps.Add(amd ? "Reduza a frequência máxima em 50 MHz." : "Reduza o offset de núcleo em 30–50 MHz.");
+            if (tuned)
+            {
+                steps.Add("Mude uma coisa por vez e teste o mesmo jogo que travou por 30 min. Achou o ponto estável? Deixe uma margem de mais um degrau.");
+                steps.Add("Se travar até com tudo no padrão, o ajuste não é a causa: siga os passos abaixo.");
+            }
+            steps.Add("Driver: instale a versão mais recente do site oficial com \"instalação limpa\" (ou DDU no modo de segurança, se travava antes).");
+            steps.Add("Temperatura e energia: confira se a placa passa de 85 °C (hotspot 100 °C) e se os cabos de energia da placa estão bem encaixados, sem adaptadores frouxos.");
+        }
+        else verdict = "Nenhum travamento ligado à placa de vídeo.";
+
+        if (cpu > 0)
+        {
+            verdict += $" {cpu} sinais de CPU/RAM (WHEA ou tela azul típica de processador/memória): isso não é a placa de vídeo.";
+            steps.Add("Para os sinais de CPU/RAM: desfaça overclock/Curve Optimizer da CPU, teste a RAM (aba Memória RAM) e, se usa XMP com pentes diferentes, baixe um degrau a frequência.");
+        }
+        return new(verdict, steps, Reference(s.Gpu), Method(amd));
+    }
+
+    /// <summary>Ponto de partida por família, a partir de relatos de usuários (TechPowerUp, Overclockers UK, EVGA, Tom's Hardware,
+    /// Guru3D, ComputerBase, Igor's Lab, pesquisa de 12/2026). É referência, não garantia: cada chip é diferente.</summary>
+    internal static string Reference(string gpu)
+    {
+        bool M(string p) => Regex.IsMatch(gpu, p, RegexOptions.IgnoreCase);
+        return true switch
+        {
+            _ when M(@"RTX\s*50\d0") => "RTX 50: relatos estáveis entre 0,88 V e 0,95 V perto do boost de fábrica (ex.: 5080 a 3000 MHz @ 0,950 V; 5070 a 2920 MHz @ 0,88 V). Comece em 0,950 V.",
+            _ when M(@"RTX\s*40\d0") => "RTX 40: comece em ~2700 MHz @ 0,950 V. Relatos de 4070: 2610 MHz @ 0,91 V (~25% menos consumo) e 2805 MHz @ 1,0 V. Não há dados específicos de toda a linha (ex.: 4060 Ti): use como ponto de partida e teste.",
+            _ when M(@"RTX\s*30\d0") => "RTX 30: o ponto mais comum é ~1900 MHz @ 0,875–0,900 V (3080: 1900 MHz @ 0,887 V, ~80 W a menos). Há placas que travam a 0,85 V e passam a 0,875 V.",
+            _ when M(@"RX\s*90\d0") => "RX 9000: -50 a -80 mV é o mais estável em jogos. -100 mV funciona em muitas, mas há relatos de passar no benchmark e travar em jogo.",
+            _ when M(@"RX\s*7\d00") => "RX 7000: 7800 XT costuma ficar estável entre 1080 e 1100 mV (padrão ~1150 mV). Nas 7900 não existe valor universal: comece com -50 mV.",
+            _ when M(@"RX\s*6[89]\d0") => "RX 6800/6900: de ~1150 mV para 1050–1100 mV é comum; algumas passam abaixo.",
+            _ when M(@"RX\s*6[67]\d0") => "RX 6600/6700: ganho de undervolt costuma ser pequeno nessa linha. Comece com -25 a -50 mV.",
+            _ => "Sem referência da comunidade coletada para esta placa: comece conservador (pouca redução de tensão) e use o método abaixo.",
+        };
+    }
+
+    internal static List<string> Method(bool amd) => amd
+        ?
+        [
+            "AMD Software (Adrenalin) → Desempenho → Ajuste → Manual → Ajuste da GPU. Salve o perfil padrão antes (Exportar).",
+            "Ative \"Tensão\" (offset ou máxima, conforme a geração) e comece com -50 mV. Não mexa em memória nem limite de energia ainda.",
+            "Teste 30 min em um jogo pesado. Passou? Desça 10 mV e repita.",
+            "Travou? Volte 20 mV do ponto que travou (margem de segurança) e salve.",
+            "Só depois, se quiser, ajuste memória ou limite de energia, um de cada vez.",
+        ]
+        :
+        [
+            "MSI Afterburner: salve o perfil padrão antes (botão Salvar → slot 1).",
+            "Baixe o Core Clock em -200 a -250 MHz para descer a curva inteira. Abra a curva (Ctrl+F).",
+            "Escolha a tensão de partida da referência acima, suba só esse ponto até o clock alvo e achate o que vem depois (Shift+arrastar ou L). Aplique.",
+            "Teste 30 min em um jogo pesado em DirectX 12 e confira se o clock fica onde você pôs.",
+            "Passou? Desça um degrau de tensão (12–25 mV) e repita. Travou? Volte 2 degraus (margem) e salve no slot.",
+            "Overclock de memória só depois, separado: +250 MHz por vez.",
+        ];
+}

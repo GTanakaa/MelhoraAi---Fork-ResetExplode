@@ -275,6 +275,12 @@
                                     <TextBlock Text="Overclock" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </RadioButton>
+                            <RadioButton x:Name="NavTune" Style="{StaticResource NavItem}" Tag="PageTune" Checked="Nav_Checked">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE9D9;" FontFamily="{StaticResource Icons}" FontSize="14" Width="28" VerticalAlignment="Center"/>
+                                    <TextBlock Text="Assistente UV/OC" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </RadioButton>
                             </StackPanel>
                             <ToggleButton x:Name="GrpTools" Style="{StaticResource NavGroup}" Content="RESET FERRAMENTAS"/>
                             <StackPanel x:Name="GrpToolsItems" Margin="10,0,0,4" Visibility="{Binding IsChecked, ElementName=GrpTools, Converter={StaticResource BoolVis}}">
@@ -2738,6 +2744,92 @@
                 </ScrollViewer>
 
                 <!-- ===== RESET OC ===== -->
+                <!-- ===== ASSISTENTE UV/OC (só leitura: nunca altera a placa) ===== -->
+                <ScrollViewer x:Name="PageTune" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="36,30,36,30">
+                        <Grid Margin="0,0,0,20">
+                            <StackPanel Margin="0,0,190,0">
+                                <TextBlock Text="ASSISTENTE UV/OC" Style="{StaticResource H1}"/>
+                                <TextBlock Text="Travou um jogo, fechou sozinho ou deu tela azul depois de undervolt/overclock? Ele lê o que aconteceu e mostra o caminho mais seguro · NVIDIA e AMD · não altera a placa" Style="{StaticResource Sub}" TextWrapping="Wrap"/>
+                            </StackPanel>
+                            <Button x:Name="BtnTuneScan" Style="{StaticResource PrimaryButton}" Content="ANALISAR" Padding="20,9"
+                                    HorizontalAlignment="Right" VerticalAlignment="Top" Click="BtnTuneScan_Click"/>
+                        </Grid>
+
+                        <Border Style="{StaticResource CardBorder}" Margin="0,0,0,16">
+                            <StackPanel>
+                                <TextBlock Text="SEU AJUSTE" Style="{StaticResource Label}" Margin="0,0,0,6"/>
+                                <TextBlock x:Name="TuneStateText" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,10"/>
+                                <TextBlock Foreground="{DynamicResource Faint}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,8">
+                                    Marque o que você mudou (no Afterburner, Adrenalin ou outro). Curvas do Afterburner e ajustes do Adrenalin não ficam visíveis para outros programas.
+                                </TextBlock>
+                                <StackPanel Orientation="Horizontal">
+                                    <CheckBox x:Name="TuneUv" Content="Undervolt" Margin="0,0,20,0" Click="TuneOption_Click"/>
+                                    <CheckBox x:Name="TuneOcCore" Content="Overclock do núcleo" Margin="0,0,20,0" Click="TuneOption_Click"/>
+                                    <CheckBox x:Name="TuneOcMem" Content="Overclock da memória" Click="TuneOption_Click"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource CardBorder}" Margin="0,0,0,16">
+                            <StackPanel>
+                                <TextBlock Text="DIAGNÓSTICO" Style="{StaticResource Label}" Margin="0,0,0,6"/>
+                                <TextBlock x:Name="TuneVerdict" TextWrapping="Wrap" FontSize="14" Text="Clique em ANALISAR."/>
+                                <ItemsControl x:Name="TuneSteps" Margin="0,10,0,0">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding}" TextWrapping="Wrap" FontSize="12" Margin="0,4,0,0"/>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                                    <Button Style="{StaticResource OutlineButton}" Content="TESTE DE ESTRESSE" Padding="12,5" FontSize="11" Click="TuneStress_Click"/>
+                                    <Button Style="{StaticResource OutlineButton}" Content="QUEDAS E REINÍCIOS" Padding="12,5" FontSize="11" Margin="10,0,0,0" Click="TuneCrash_Click"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource CardBorder}" Margin="0,0,0,16">
+                            <StackPanel>
+                                <TextBlock x:Name="TuneSignalsTitle" Text="SINAIS DE INSTABILIDADE · 14 DIAS" Style="{StaticResource Label}" Margin="0,0,0,6"/>
+                                <ItemsControl x:Name="TuneSignals">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="0,8">
+                                                <StackPanel>
+                                                    <Grid>
+                                                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Margin="0,0,90,0"/>
+                                                        <TextBlock Text="{Binding WhenText}" FontSize="11" Foreground="{DynamicResource Muted}" HorizontalAlignment="Right"/>
+                                                    </Grid>
+                                                    <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource CardBorder}">
+                            <StackPanel>
+                                <TextBlock Text="PONTO DE PARTIDA E CAMINHO SEGURO" Style="{StaticResource Label}" Margin="0,0,0,6"/>
+                                <TextBlock x:Name="TuneReference" TextWrapping="Wrap" FontSize="12" Margin="0,0,0,10"/>
+                                <ItemsControl x:Name="TuneMethod">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding}" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource Muted}" Margin="0,4,0,0"/>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Foreground="{DynamicResource Faint}" FontSize="10.5" TextWrapping="Wrap" Margin="0,10,0,0">
+                                    Valores de referência vêm de relatos de usuários em fóruns (TechPowerUp, Overclockers UK, EVGA, Tom's Hardware, Guru3D, ComputerBase, Igor's Lab).
+                                    Cada chip é diferente: use como ponto de partida, nunca como garantia.
+                                </TextBlock>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+
                 <ScrollViewer x:Name="PageOc" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="36,30,36,30">
                         <StackPanel Margin="0,0,0,20">

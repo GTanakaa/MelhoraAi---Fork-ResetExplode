@@ -157,6 +157,18 @@ internal static class Nvml
         return Call(() => nvmlDeviceGetCudaComputeCapability(h, out a, out b)) ? $"{a}.{b}" : null;
     }
 
+    [StructLayout(LayoutKind.Sequential)]
+    private struct ClockOffset { public uint Version; public int Type, PState, Offset, Min, Max; } // nvmlClockOffset_v1
+    [DllImport(Dll)] private static extern int nvmlDeviceGetClockOffsets(IntPtr device, ref ClockOffset info);
+
+    /// <summary>Offset de clock (MHz) em P0 aplicado via driver, como o "Core/Memory Clock +X". Drivers R555+; só leitura.
+    /// Não enxerga curva editada no Afterburner (pontos da curva), só o offset global.</summary>
+    public static int? ClockOffsetMhz(IntPtr h, int type)
+    {
+        var o = new ClockOffset { Version = (uint)Marshal.SizeOf<ClockOffset>() | (1u << 24), Type = type, PState = 0 };
+        return Call(() => nvmlDeviceGetClockOffsets(h, ref o)) ? o.Offset : null;
+    }
+
     public static int? PState(IntPtr h) { int v = 0; return Call(() => nvmlDeviceGetPerformanceState(h, out v)) ? v : null; }
     public static ulong? ThrottleReasons(IntPtr h) { ulong v = 0; return Call(() => nvmlDeviceGetCurrentClocksThrottleReasons(h, out v)) ? v : null; }
     public static uint? EncoderUtil(IntPtr h) { uint v = 0; return Call(() => nvmlDeviceGetEncoderUtilization(h, out v, out _)) ? v : null; }
