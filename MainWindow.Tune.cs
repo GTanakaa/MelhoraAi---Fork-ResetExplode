@@ -2,7 +2,7 @@ using System.Windows;
 
 namespace ResetExplode;
 
-/// <summary>Aba RESET DESEMPENHO · Assistente UV/OC. Só leitura: nunca altera a placa de vídeo.</summary>
+/// <summary>Aba MELHORA DESEMPENHO · Assistente UV/OC. Só leitura: nunca altera a placa de vídeo.</summary>
 public partial class MainWindow
 {
     private TuneState? _tuneState;
@@ -14,7 +14,13 @@ public partial class MainWindow
         TuneVerdict.Text = "Lendo o registro do Windows...";
         try
         {
-            (_tuneState, _tuneSignals) = await Task.Run(() => (GpuTuneAdvisor.ReadState(), GpuTuneAdvisor.ReadSignals()));
+            List<TuneTool> tools;
+            (_tuneState, _tuneSignals, tools) = await Task.Run(() =>
+            {
+                var st = GpuTuneAdvisor.ReadState();
+                return (st, GpuTuneAdvisor.ReadSignals(), GpuTuneAdvisor.Tools(st));
+            });
+            TuneTools.ItemsSource = tools;
             // Offset visível pelo driver já conta como ajuste; o resto o usuário marca.
             if (_tuneState.CoreOffset > 0) TuneOcCore.IsChecked = true;
             if (_tuneState.MemOffset > 0) TuneOcMem.IsChecked = true;
@@ -30,7 +36,7 @@ public partial class MainWindow
     private void ShowTuneAdvice()
     {
         if (_tuneState == null) return;
-        var a = GpuTuneAdvisor.Advise(_tuneState, _tuneSignals, TuneUv.IsChecked == true, TuneOcCore.IsChecked == true, TuneOcMem.IsChecked == true);
+        var a = GpuTuneAdvisor.Advise(_tuneState, _tuneSignals, TuneUv.IsChecked == true, TuneOcCore.IsChecked == true, TuneOcMem.IsChecked == true, TuneHot.IsChecked == true);
         TuneVerdict.Text = a.Verdict;
         TuneSteps.ItemsSource = a.Steps.Select((s, i) => $"{i + 1}. {s}").ToList();
         TuneReference.Text = a.Reference;
@@ -41,4 +47,16 @@ public partial class MainWindow
     private void TuneOption_Click(object sender, RoutedEventArgs e) => ShowTuneAdvice();
     private void TuneStress_Click(object sender, RoutedEventArgs e) => NavStress.IsChecked = true;
     private void TuneCrash_Click(object sender, RoutedEventArgs e) => NavCrash.IsChecked = true;
+
+    // Abre o programa instalado; se não estiver, só abre a página oficial de download no navegador (nada é baixado pelo app).
+    private void TuneTool_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { Tag: TuneTool t }) return;
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(t.Exe ?? t.Download)
+            { UseShellExecute = true, WorkingDirectory = t.Exe != null ? System.IO.Path.GetDirectoryName(t.Exe)! : "" });
+        }
+        catch (Exception ex) { MessageBox.Show($"Não foi possível abrir {t.Name}: {ex.Message}", "MELHORA AÍ", MessageBoxButton.OK, MessageBoxImage.Warning); }
+    }
 }

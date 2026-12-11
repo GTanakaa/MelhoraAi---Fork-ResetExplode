@@ -12,7 +12,7 @@ public sealed record CrashEvent(DateTime Boot, DateTime? LastSeen, string Title,
 
 public sealed record CrashReport(List<CrashEvent> Events, int Dumps, bool DumpsEnabled, HardwareErrors Hw, string Verdict, string? Error);
 
-/// <summary>Aba RESET FERRAMENTAS · Quedas: por que o PC desligou ou reiniciou sozinho. Só lê, não altera nada.</summary>
+/// <summary>Aba MELHORA FERRAMENTAS · Quedas: por que o PC desligou ou reiniciou sozinho. Só lê, não altera nada.</summary>
 public static class CrashDiagnostics
 {
     private const string MinidumpDir = @"C:\Windows\Minidump";

@@ -11,7 +11,7 @@ public sealed record DisplayInfo(string Adapter, int Width, int Height, int Hz, 
     public bool IsVirtual => VirtualHints.Any(h => Adapter.Contains(h, StringComparison.OrdinalIgnoreCase));
 }
 
-/// <summary>Aba RESET FERRAMENTAS · Checkup: configurações que realmente custam desempenho, numa tela só. Só leitura.</summary>
+/// <summary>Aba MELHORA FERRAMENTAS · Checkup: configurações que realmente custam desempenho, numa tela só. Só leitura.</summary>
 public static class PerfCheckup
 {
     public static List<CheckFinding> Run()

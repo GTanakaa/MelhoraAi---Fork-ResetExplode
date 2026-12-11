@@ -32,8 +32,16 @@ public sealed record TuneState(string Gpu, string Vendor, int? CoreOffset, int? 
 
 public sealed record TuneAdvice(string Verdict, List<string> Steps, string Reference, List<string> Method);
 
+/// <summary>Programa de ajuste da placa (Afterburner, AMD Software). Exe nulo = não instalado.</summary>
+public sealed record TuneTool(string Name, string? Exe, string Download, string Why)
+{
+    public bool Installed => Exe != null;
+    public string Status => Installed ? "INSTALADO" : "NÃO ENCONTRADO";
+    public string ActionLabel => Installed ? "ABRIR" : "BAIXAR (SITE OFICIAL)";
+}
+
 /// <summary>
-/// Aba RESET DESEMPENHO · Assistente UV/OC: lê travamentos ligados à placa de vídeo e indica o caminho mais seguro.
+/// Aba MELHORA DESEMPENHO · Assistente UV/OC: lê travamentos ligados à placa de vídeo e indica o caminho mais seguro.
 /// Só leitura: nunca altera a placa. Funciona com NVIDIA e AMD (os sinais vêm do registro do Windows).
 /// </summary>
 public static class GpuTuneAdvisor
@@ -154,12 +162,87 @@ public static class GpuTuneAdvisor
                 using (rec) yield return rec;
     }
 
+    // ------------------------------------------------------------------ ferramentas de ajuste
+
+    /// <summary>Qual programa usar para ajustar esta placa, na ordem recomendada.</summary>
+    public static List<TuneTool> Tools(TuneState s)
+    {
+        var ab = new TuneTool("MSI Afterburner", FindAfterburner(), "https://www.msi.com/Landing/afterburner/graphics-cards",
+            s.Vendor == "AMD" ? "Também ajusta Radeon, mas nas mais recentes o controle de tensão costuma ser limitado. Use se preferir a interface dele."
+                              : "Ferramenta mais usada para undervolt e overclock em placas NVIDIA (curva de tensão com Ctrl+F).");
+        if (s.Vendor != "AMD") return [ab];
+        var amd = new TuneTool("AMD Software (Adrenalin)", Existing(@"C:\Program Files\AMD\CNext\CNext\RadeonSoftware.exe"),
+            "https://www.amd.com/en/support/download/drivers.html",
+            IsPolaris(s.Gpu) ? "Recomendado para RX 400/500: tem a tabela de estados com clock e tensão de cada um."
+                             : "Recomendado para Radeon: é a ferramenta oficial de undervolt, overclock e curva da ventoinha.");
+        return [amd, ab];
+    }
+
+    private static string? FindAfterburner()
+    {
+        // O instalador não grava InstallLocation; a pasta vem do ícone do desinstalador.
+        foreach (var root in new[] { @"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\Afterburner", @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Afterburner" })
+        {
+            try
+            {
+                using var k = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(root);
+                if (k?.GetValue("DisplayIcon") is string icon && Path.GetDirectoryName(icon.Trim('"')) is string dir
+                    && Existing(Path.Combine(dir, "MSIAfterburner.exe")) is string exe) return exe;
+            }
+            catch { }
+        }
+        return Existing(@"C:\Program Files (x86)\MSI Afterburner\MSIAfterburner.exe");
+    }
+
+    private static string? Existing(string path) => File.Exists(path) ? path : null;
+
     // ------------------------------------------------------------------ diagnóstico
 
     /// <param name="uv">O usuário fez undervolt.</param>
     /// <param name="ocCore">Aumentou o clock do núcleo.</param>
     /// <param name="ocMem">Aumentou o clock da memória de vídeo.</param>
-    public static TuneAdvice Advise(TuneState s, List<GpuSignal> signals, bool uv, bool ocCore, bool ocMem)
+    /// <param name="hot">O usuário relata que a placa esquenta demais (em alguns jogos).</param>
+    public static TuneAdvice Advise(TuneState s, List<GpuSignal> signals, bool uv, bool ocCore, bool ocMem, bool hot = false)
+    {
+        var a = Crashes(s, signals, uv, ocCore, ocMem);
+        if (!hot) return a;
+        // Temperatura vem antes: é o problema relatado. Os sinais de travamento continuam embaixo.
+        bool quiet = signals.Count == 0;
+        return a with
+        {
+            Verdict = "Placa esquentando: siga do passo mais simples e sem risco para o mais trabalhoso." + (quiet ? "" : " " + a.Verdict),
+            Steps = [.. HeatSteps(s), .. quiet ? [] : a.Steps],
+        };
+    }
+
+    internal static bool IsPolaris(string gpu) => Regex.IsMatch(gpu, @"RX\s*(4[678]0|5[4-9]0)\b", RegexOptions.IgnoreCase);
+
+    internal static List<string> HeatSteps(TuneState s)
+    {
+        bool amd = s.Vendor == "AMD", polaris = IsPolaris(s.Gpu);
+        var st = new List<string>
+        {
+            "Meça no jogo que esquenta: ligue o Overlay do app e anote temperatura, uso da GPU e clock. Jogos como Deadlock e Battlefield deixam a GPU em 100% o tempo todo; TFT e CS2 costumam deixar folga, por isso não esquentam.",
+            "Limite o FPS (maior efeito e zero risco): " + (amd ? "Radeon Chill ou limite de FPS no AMD Software" : "limite de FPS no Painel de Controle NVIDIA") +
+                " ou no próprio jogo, na frequência do monitor ou um pouco abaixo. Sem limite, a placa trabalha no máximo mesmo quando não precisa.",
+        };
+        if (polaris)
+            st.Add("Undervolt na tabela de estados (AMD Software → Desempenho → Ajuste → Manual → Ajuste da GPU → Avançado, tensão manual): " +
+                   "o estado 7 da RX 580 vem com ~1340 MHz a ~1150 mV. Comece em 1100 mV no mesmo clock; para um undervolt pesado, " +
+                   "1250–1300 MHz a ~1000–1050 mV (perde poucos % de FPS e esquenta bem menos). Faça o mesmo no estado 6. Travou: +25 mV.");
+        else
+            st.Add(amd ? "Undervolt no AMD Software (Ajuste da GPU → tensão): comece com -50 mV, teste no jogo que esquenta e desça de 10 em 10 mV."
+                       : "Undervolt no Afterburner (curva, Ctrl+F): achate a curva perto do clock de fábrica com menos tensão (veja o ponto de partida abaixo).");
+        st.Add("Limite de energia -10% a -20%" + (amd ? " (AMD Software → Ajuste da GPU → Limite de energia)." : " (Afterburner → Power Limit).") +
+               " Junto com o undervolt, é o que mais derruba a temperatura.");
+        st.Add("Curva da ventoinha mais agressiva (ex.: 70% a partir de 70 °C). Se a ventoinha não passar de certa rotação ou fizer barulho, ela pode estar gasta.");
+        st.Add("Se mesmo assim esquentar: suspeite das almofadas térmicas (thermal pads) da memória e dos reguladores de energia (VRM). " +
+               "Na limpeza costumam trocar só a pasta; pad faltando, rasgado ou de espessura errada faz a placa superaquecer ou desligar por proteção. " +
+               "Confira também o fluxo de ar do gabinete (ventoinha puxando ar frio pela frente e jogando o quente para fora).");
+        return st;
+    }
+
+    private static TuneAdvice Crashes(TuneState s, List<GpuSignal> signals, bool uv, bool ocCore, bool ocMem)
     {
         bool amd = s.Vendor == "AMD";
         int gpu = signals.Count(x => x.Kind is "gpu" or "app");
@@ -178,7 +261,7 @@ public static class GpuTuneAdvisor
                 steps.Add("Confirme em jogos pesados em DirectX 12 (30 min ou mais): benchmark passando não garante estabilidade em todos os jogos.");
                 steps.Add("Se um jogo travar ou fechar sozinho, volte aqui: o assistente vai ler o que aconteceu.");
             }
-            return new(verdict, steps, Reference(s.Gpu), Method(amd));
+            return new(verdict, steps, Reference(s.Gpu), Method(s.Gpu, amd));
         }
 
         if (gpu > 0)
@@ -210,7 +293,7 @@ public static class GpuTuneAdvisor
             verdict += $" {cpu} sinais de CPU/RAM (WHEA ou tela azul típica de processador/memória): isso não é a placa de vídeo.";
             steps.Add("Para os sinais de CPU/RAM: desfaça overclock/Curve Optimizer da CPU, teste a RAM (aba Memória RAM) e, se usa XMP com pentes diferentes, baixe um degrau a frequência.");
         }
-        return new(verdict, steps, Reference(s.Gpu), Method(amd));
+        return new(verdict, steps, Reference(s.Gpu), Method(s.Gpu, amd));
     }
 
     /// <summary>Ponto de partida por família, a partir de relatos de usuários (TechPowerUp, Overclockers UK, EVGA, Tom's Hardware,
@@ -220,6 +303,7 @@ public static class GpuTuneAdvisor
         bool M(string p) => Regex.IsMatch(gpu, p, RegexOptions.IgnoreCase);
         return true switch
         {
+            _ when IsPolaris(gpu) => "RX 400/500 (Polaris): o estado 7 da RX 580 vem com ~1340 MHz a ~1150 mV (AMD). Relatos variam muito: uma faz 1400 MHz a 1080 mV, outras não aceitam nem -20 mV ou ficam instáveis abaixo de 1050 mV. Comece com -50 mV.",
             _ when M(@"RTX\s*50\d0") => "RTX 50: relatos estáveis entre 0,88 V e 0,95 V perto do boost de fábrica (ex.: 5080 a 3000 MHz @ 0,950 V; 5070 a 2920 MHz @ 0,88 V). Comece em 0,950 V.",
             _ when M(@"RTX\s*40\d0") => "RTX 40: comece em ~2700 MHz @ 0,950 V. Relatos de 4070: 2610 MHz @ 0,91 V (~25% menos consumo) e 2805 MHz @ 1,0 V. Não há dados específicos de toda a linha (ex.: 4060 Ti): use como ponto de partida e teste.",
             _ when M(@"RTX\s*30\d0") => "RTX 30: o ponto mais comum é ~1900 MHz @ 0,875–0,900 V (3080: 1900 MHz @ 0,887 V, ~80 W a menos). Há placas que travam a 0,85 V e passam a 0,875 V.",
@@ -231,7 +315,16 @@ public static class GpuTuneAdvisor
         };
     }
 
-    internal static List<string> Method(bool amd) => amd
+    internal static List<string> Method(string gpu, bool amd) => IsPolaris(gpu)
+        ?
+        [
+            "AMD Software (Adrenalin) → Desempenho → Ajuste → Manual → Ajuste da GPU → Avançado. Salve o perfil padrão antes (Exportar).",
+            "Ligue o controle de tensão manual. As RX 400/500 mostram uma tabela de estados (1 a 7): o 7 é o que roda nos jogos.",
+            "Baixe só a tensão do estado 7 (e do 6) em 25–50 mV, mantendo o clock. Teste 30 min no jogo mais pesado.",
+            "Passou? Desça mais 25 mV. Travou ou deu tela preta? Volte 25 mV do ponto que travou e salve.",
+            "Alternativa: MSI Afterburner também ajusta essas placas (ative o controle de tensão nas configurações dele).",
+        ]
+        : amd
         ?
         [
             "AMD Software (Adrenalin) → Desempenho → Ajuste → Manual → Ajuste da GPU. Salve o perfil padrão antes (Exportar).",

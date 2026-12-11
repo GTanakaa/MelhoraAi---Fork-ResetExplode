@@ -3,7 +3,7 @@ using System.Windows;
 
 namespace ResetExplode;
 
-/// <summary>Aba RESET FERRAMENTAS · Checkup, e o botão de solução usado também na aba Memória RAM.</summary>
+/// <summary>Aba MELHORA FERRAMENTAS · Checkup, e o botão de solução usado também na aba Memória RAM.</summary>
 public partial class MainWindow
 {
     private async void RunCheckup()
@@ -47,7 +47,7 @@ public partial class MainWindow
     {
         var t = _tweaks.FirstOrDefault(x => x.Id == id);
         if (t == null) return;
-        var r = MessageBox.Show($"{t.Description}\n\n{t.Effect}\n\nDá para desfazer em RESET FERRAMENTAS · Otimização · Restaurar originais." +
+        var r = MessageBox.Show($"{t.Description}\n\n{t.Effect}\n\nDá para desfazer em MELHORA FERRAMENTAS · Otimização · Restaurar originais." +
                                 (t.NeedsRestart ? "\n\nVale depois de reiniciar o PC." : ""),
                                 $"Ativar: {t.Title}", MessageBoxButton.OKCancel, MessageBoxImage.Question);
         if (r != MessageBoxResult.OK) return;

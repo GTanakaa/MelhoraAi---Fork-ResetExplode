@@ -2,7 +2,7 @@ using System.Windows;
 
 namespace ResetExplode;
 
-/// <summary>Aba RESET FERRAMENTAS · Quedas e reinícios.</summary>
+/// <summary>Aba MELHORA FERRAMENTAS · Quedas e reinícios.</summary>
 public partial class MainWindow
 {
     private async void ScanCrashes()

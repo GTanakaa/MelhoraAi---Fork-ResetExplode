@@ -3,8 +3,8 @@ MELHORA AÍ
 Baseado no RESET EXPLODE de Gustavo (GustavoReset), licença MIT: https://github.com/GustavoReset/ResetExplode
 
 Ferramenta de diagnóstico de hardware: informações do sistema, sensores, placa de vídeo,
-FPS estimado em jogos, detector de gargalo, overlay de FPS, RESET BENCH (benchmarks de CPU, GPU, memória e disco)
-RESET OTIMIZA (limpeza de memória e ajustes para jogos) e stress test de CPU / RAM / GPU.
+FPS estimado em jogos, detector de gargalo, overlay de FPS, MELHORA BENCH (benchmarks de CPU, GPU, memória e disco)
+MELHORA OTIMIZA (limpeza de memória e ajustes para jogos) e stress test de CPU / RAM / GPU.
 
 REQUISITOS
 - Windows 10 ou 11, 64 bits. Não precisa instalar o .NET (já vem dentro do .exe).
