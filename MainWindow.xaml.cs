@@ -122,6 +122,7 @@ public partial class MainWindow : Window
         _timer.Start();
         InitGameMode();
         InitTray();
+        InitAlerts();
 
         StateChanged += (_, _) =>
         {

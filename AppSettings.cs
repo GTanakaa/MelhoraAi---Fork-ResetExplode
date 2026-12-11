@@ -63,6 +63,12 @@ public sealed class AppSettings
     public string? GameModePrevPlan { get; set; }
     /// <summary>O aviso "continua perto do relógio" já apareceu uma vez.</summary>
     public bool TrayHintShown { get; set; }
+    // Alertas em segundo plano
+    public bool AlertsEnabled { get; set; } = true;
+    /// <summary>Até quando o registro de eventos já foi conferido (quedas e erros de hardware novos são os depois disso).</summary>
+    public DateTime? AlertsCheckedAt { get; set; }
+    /// <summary>Discos já avisados, por "série|estado": avisa de novo só se o estado piorar.</summary>
+    public List<string> AlertedDisks { get; set; } = new();
 
     // MELHORA OTIMIZA: valores originais dos ajustes do Windows antes da primeira alteração ("<ausente>" = não existia)
     public Dictionary<string, string?> TweakBackup { get; set; } = new();

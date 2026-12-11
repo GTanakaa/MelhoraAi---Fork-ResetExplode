@@ -34,10 +34,11 @@ public partial class MainWindow
             GmChk.IsChecked = !_settings.AutoGameMode;
             await SetAutoGameModeAsync(GmChk.IsChecked == true);
         });
+        var alerts = new Forms.ToolStripMenuItem("Alertas (temperatura, quedas, disco)", null, (_, _) => SetAlerts(!_settings.AlertsEnabled));
         var boot = new Forms.ToolStripMenuItem("Iniciar com o Windows", null, async (_, _) => await ToggleAutoStartAsync());
-        menu.Items.AddRange(new Forms.ToolStripItem[] { open, new Forms.ToolStripSeparator(), gm, boot, new Forms.ToolStripSeparator() });
+        menu.Items.AddRange(new Forms.ToolStripItem[] { open, new Forms.ToolStripSeparator(), gm, alerts, boot, new Forms.ToolStripSeparator() });
         menu.Items.Add("Sair", null, (_, _) => ExitApp());
-        menu.Opening += (_, _) => { gm.Checked = _settings.AutoGameMode; boot.Checked = AutoStart.IsEnabled(); };
+        menu.Opening += (_, _) => { gm.Checked = _settings.AutoGameMode; alerts.Checked = _settings.AlertsEnabled; boot.Checked = AutoStart.IsEnabled(); };
 
         using (var s = Application.GetResourceStream(new Uri("pack://application:,,,/Assets/app.ico")).Stream)
             _tray = new Forms.NotifyIcon { Icon = new System.Drawing.Icon(s, Forms.SystemInformation.SmallIconSize), Text = "Melhora Aí", ContextMenuStrip = menu, Visible = true };

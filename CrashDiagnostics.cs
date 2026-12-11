@@ -32,6 +32,9 @@ public static class CrashDiagnostics
         return new CrashReport(events, dumps, dumpsOn, hw, Verdict(events, dumps, dumpsOn, hw), null);
     }
 
+    /// <summary>Só os desligamentos inesperados desde uma data (para os alertas em segundo plano). Pode lançar exceção.</summary>
+    public static List<CrashEvent> CrashesSince(DateTime since) => ReadCrashes(since);
+
     private static List<CrashEvent> ReadCrashes(DateTime since)
     {
         string t = since.ToUniversalTime().ToString("o");
