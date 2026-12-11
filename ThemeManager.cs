@@ -16,6 +16,7 @@ public static class ThemeManager
         ("Bg", "#000000", "#FFFFFF"),
         ("Panel", "#080808", "#F2F2F2"),
         ("Card", "#0E0E0E", "#FFFFFF"),
+        ("CardGlass", "#D80E0E0E", "#D8FFFFFF"), // cartões deixam a logo de fundo aparecer de leve
         ("Hover", "#181818", "#E4E4E4"),
         ("Line", "#1F1F1F", "#CFCFCF"),
         ("LineStrong", "#3A3A3A", "#8A8A8A"),

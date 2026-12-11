@@ -5,6 +5,7 @@
     <SolidColorBrush x:Key="Bg" Color="#000000"/>
     <SolidColorBrush x:Key="Panel" Color="#080808"/>
     <SolidColorBrush x:Key="Card" Color="#0E0E0E"/>
+    <SolidColorBrush x:Key="CardGlass" Color="#D80E0E0E"/>
     <SolidColorBrush x:Key="Hover" Color="#181818"/>
     <SolidColorBrush x:Key="Line" Color="#1F1F1F"/>
     <SolidColorBrush x:Key="LineStrong" Color="#3A3A3A"/>
@@ -49,7 +50,7 @@
 
     <!-- ===== Cartão ===== -->
     <Style x:Key="CardBorder" TargetType="Border">
-        <Setter Property="Background" Value="{DynamicResource Card}"/>
+        <Setter Property="Background" Value="{DynamicResource CardGlass}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource Line}"/>
         <Setter Property="BorderThickness" Value="1"/>
         <Setter Property="CornerRadius" Value="16"/>

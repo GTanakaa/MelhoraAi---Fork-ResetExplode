@@ -349,6 +349,10 @@
 
             <!-- ===== Conteúdo ===== -->
             <Grid Grid.Row="1" Grid.Column="1">
+                <!-- Logo embaçada de fundo: discreta, os cartões continuam opacos para não atrapalhar a leitura -->
+                <Image Source="Assets/bg-blur.png" Stretch="Uniform" Opacity="0.30" Margin="40"
+                       HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"
+                       RenderOptions.BitmapScalingMode="LowQuality"/>
 
                 <!-- ===== VISÃO GERAL (painel) ===== -->
                 <ScrollViewer x:Name="PageDash" VerticalScrollBarVisibility="Auto">
