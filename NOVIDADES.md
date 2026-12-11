@@ -13,7 +13,9 @@
 - **Iniciar com o Windows:** abre escondido 30 s depois de entrar no Windows.
 - **Alertas:** temperatura alta durante uso pesado, quedas e reinícios novos, erros de hardware e disco com sinais de falha,
   pela notificação do Windows (clicar abre a página certa).
-- **Aviso de versão nova:** o app confere esta página de downloads uma vez por dia e avisa quando há versão nova.
+- **Atualização em um clique:** o app confere esta página de downloads uma vez por dia; quando há versão nova, um clique no
+  aviso baixa o .exe novo, confere o SHA-256 publicado aqui e reabre o app já atualizado.
+- **Relatório sem dados pessoais:** nome do computador, números de série e endereços de rede ficam fora do relatório exportado.
 
 **Diagnóstico e ajustes**
 - Quedas e reinícios, Memória RAM (XMP, dual channel, pentes diferentes, memória virtual), Checkup com botões de solução e
