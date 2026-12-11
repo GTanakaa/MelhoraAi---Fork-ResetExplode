@@ -69,6 +69,9 @@ public sealed class AppSettings
     public DateTime? AlertsCheckedAt { get; set; }
     /// <summary>Discos já avisados, por "série|estado": avisa de novo só se o estado piorar.</summary>
     public List<string> AlertedDisks { get; set; } = new();
+    // Aviso de versão nova (GitHub)
+    public bool CheckUpdates { get; set; } = true;
+    public string? UpdateNotifiedSha { get; set; }
 
     // MELHORA OTIMIZA: valores originais dos ajustes do Windows antes da primeira alteração ("<ausente>" = não existia)
     public Dictionary<string, string?> TweakBackup { get; set; } = new();

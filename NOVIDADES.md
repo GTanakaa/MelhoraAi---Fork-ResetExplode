@@ -1,3 +1,24 @@
+## Novidades da v0.18 (Melhora Aí)
+
+**MELHORA JOGOS**
+- **Sessão de jogo:** grave de 1 a 10 minutos enquanto joga e veja FPS médio, 1% low, 0,1% low e engasgos por minuto, com o
+  gráfico do tempo de cada quadro, o que segurou o FPS (placa de vídeo, processador, memória, temperatura ou limite de FPS),
+  o passo a passo do que fazer e os ajustes do Windows e da BIOS para este PC. Compara com a sessão anterior do mesmo jogo.
+- **Modo jogo automático:** o perfil do jogo (prioridade e plano Alto desempenho) é aplicado quando ele abre por qualquer
+  caminho (Steam, atalho ou o app) e desfeito quando fecha.
+
+**Em segundo plano**
+- **Ícone perto do relógio:** fechar no X esconde o app; escondido ele fica leve (sem ler sensores nem medir FPS).
+  Menu com Modo jogo, Alertas, Iniciar com o Windows e Sair.
+- **Iniciar com o Windows:** abre escondido 30 s depois de entrar no Windows.
+- **Alertas:** temperatura alta durante uso pesado, quedas e reinícios novos, erros de hardware e disco com sinais de falha,
+  pela notificação do Windows (clicar abre a página certa).
+- **Aviso de versão nova:** o app confere esta página de downloads uma vez por dia e avisa quando há versão nova.
+
+**Diagnóstico e ajustes**
+- Quedas e reinícios, Memória RAM (XMP, dual channel, pentes diferentes, memória virtual), Checkup com botões de solução e
+  Assistente UV/OC para NVIDIA e AMD (inclusive o caminho "Esquenta demais").
+
 ## Novidades da v0.17
 
 **Correções e melhorias pedidas pela comunidade**

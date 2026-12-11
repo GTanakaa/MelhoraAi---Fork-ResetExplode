@@ -48,7 +48,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          $sha = "$env:GITHUB_SHA".Substring(0, 7)
+          $PSNativeCommandUseErrorActionPreference = $false  # na primeira vez não há release "latest" para apagar
           gh release delete latest --cleanup-tag --yes
           gh release create latest MelhoraAi.zip MelhoraAi-x86.zip dist/MelhoraAi.exe dist32/MelhoraAi-x86.exe SHA256SUMS.txt --target $env:GITHUB_SHA --latest --title "MELHORA AÍ (versão mais recente)" --notes-file NOVIDADES.md
 

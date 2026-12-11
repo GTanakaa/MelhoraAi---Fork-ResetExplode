@@ -25,3 +25,8 @@ OBSERVAÇÕES
 - Placas NVIDIA mostram mais detalhes (VBIOS, limites de energia, CUDA).
 - Configurações e histórico ficam em %AppData%\ResetExplode (não vão junto com o .exe).
 - Use os stress tests com o limite de temperatura ligado e boa ventilação.
+
+ATUALIZAÇÕES
+- Uma vez por dia o app consulta a página de downloads no GitHub (só leitura, sem enviar dados seus) e avisa quando
+  há versão nova. Ele não baixa nada sozinho: o aviso abre a página para você baixar o MelhoraAi.exe novo.
+  Downloads: https://github.com/GTanakaa/MelhoraAi---Fork-ResetExplode/releases/latest

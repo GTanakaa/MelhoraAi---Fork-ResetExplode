@@ -1,12 +1,20 @@
-# RESET EXPLODE — v0.16
+# MELHORA AÍ — v0.18
 
-> **Download oficial:** apenas em [github.com/GustavoReset/ResetExplode/releases](https://github.com/GustavoReset/ResetExplode/releases).
-> O app roda como administrador; não use versões baixadas de outros lugares.
+> **Download:** [página de downloads (Releases)](../../releases/latest): baixe o `MelhoraAi.exe`, não precisa instalar nada.
+> O app roda como administrador; não use versões baixadas de outros lugares. O app avisa sozinho quando sai versão nova.
 >
-> **Contribuições:** este projeto não aceita pull requests. Fique à vontade para fazer um *fork* e modificar a sua própria cópia
-> (licença [MIT](LICENSE): mantenha o aviso de copyright).
+> Baseado no [RESET EXPLODE](https://github.com/GustavoReset/ResetExplode) de Gustavo (GustavoReset), licença [MIT](LICENSE).
 
-## Novidades da v0.16
+## Novidades da v0.18 (Melhora Aí)
+- **Sessão de jogo**: grave enquanto joga e veja FPS médio, 1% low, 0,1% low e engasgos, o que segurou o FPS e o que ajustar (Windows e BIOS), com antes/depois.
+- **Modo jogo automático**: o perfil de cada jogo (prioridade e plano de energia) vale mesmo quando ele abre pela Steam ou por atalho, e é desfeito quando fecha.
+- **Ícone perto do relógio** e **iniciar com o Windows**: fechar no X deixa o app escondido e leve (cerca de 20-35 MB, sem ler sensores).
+- **Alertas em segundo plano**: temperatura alta durante o uso pesado, quedas e reinícios, erros de hardware e disco com sinais de falha.
+- **Aviso de versão nova**, com link para a página de download.
+- Também: Quedas e reinícios, Memória RAM (XMP, dual channel, memória virtual), Checkup, Assistente UV/OC (NVIDIA e AMD).
+
+## Novidades da v0.16 (RESET EXPLODE)
+
 - **Inicialização** (RESET FERRAMENTAS): veja, desative ou remova os programas que abrem junto com o Windows, com opção de desfazer.
 - **Instalar apps** (RESET FERRAMENTAS): Steam, Chrome, Discord, Lightshot, 7-Zip, WinRAR e VLC de uma vez depois de formatar, pelo winget.
 - **RESET MAKER** (nova categoria): Portas COM (fantasmas e números COM presos, que saiu de Otimização) e Drivers seriais

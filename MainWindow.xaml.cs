@@ -123,6 +123,7 @@ public partial class MainWindow : Window
         InitGameMode();
         InitTray();
         InitAlerts();
+        InitUpdates();
 
         StateChanged += (_, _) =>
         {
