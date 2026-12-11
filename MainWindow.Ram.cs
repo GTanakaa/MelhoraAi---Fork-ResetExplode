@@ -14,7 +14,10 @@ public partial class MainWindow
             var (mods, findings, test) = await Task.Run(() =>
             {
                 var m = RamCheck.Modules();
-                return (m, RamCheck.Check(m), RamCheck.LastWindowsTest());
+                var f = RamCheck.Check(m);
+                try { f.Add(RamCheck.PageFile(RamCheck.ReadPageFile())); }
+                catch (Exception ex) { f.Add(new(null, "Memória virtual", $"Não foi possível ler a configuração ({ex.Message}).")); }
+                return (m, f, RamCheck.LastWindowsTest());
             });
             RamModules.ItemsSource = mods;
             RamFindings.ItemsSource = findings;

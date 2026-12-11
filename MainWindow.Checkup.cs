@@ -34,12 +34,24 @@ public partial class MainWindow
                 case "tweak": ApplyTweakFix(arg); break;
                 case "nav": if (FindName(arg) is System.Windows.Controls.RadioButton nav) nav.IsChecked = true; break;
                 case "uri": Process.Start(new ProcessStartInfo(arg) { UseShellExecute = true }); break;
+                case "pagefile": ApplyPageFileAuto(finding); break;
                 case "bios":
                     MessageBox.Show(RamCheck.BiosGuide(arg, OcCheck.Motherboard().Maker), finding.Title, MessageBoxButton.OK, MessageBoxImage.Information);
                     break;
             }
         }
         catch (Exception ex) { MessageBox.Show($"Não foi possível: {ex.Message}", finding.Title, MessageBoxButton.OK, MessageBoxImage.Warning); }
+    }
+
+    private void ApplyPageFileAuto(CheckFinding finding)
+    {
+        if (MessageBox.Show("A memória virtual volta ao padrão do Windows: \"Gerenciar automaticamente o tamanho do arquivo de paginação\". " +
+                            "O Windows escolhe o tamanho e aumenta sozinho quando precisa.\n\nVale depois de reiniciar o PC. " +
+                            "Para desfazer: Win+R → SystemPropertiesPerformance → Avançado → Memória virtual → Alterar.",
+                            finding.Title, MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK) return;
+        RamCheck.SetPageFileAuto();
+        MessageBox.Show("Aplicado. Reinicie o PC para valer.", finding.Title, MessageBoxButton.OK, MessageBoxImage.Information);
+        ScanRam();
     }
 
     // Mesmo ajuste e mesmo backup da aba Otimização: "Restaurar originais" lá desfaz o que foi ligado aqui.

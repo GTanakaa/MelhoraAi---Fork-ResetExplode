@@ -1,5 +1,6 @@
 using System.Diagnostics.Eventing.Reader;
 using System.Management;
+using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 
 namespace ResetExplode;
@@ -144,4 +145,102 @@ public static class RamCheck
         }
         catch (Exception ex) { return $"Não foi possível ler: {ex.Message}"; }
     }
+
+    // ------------------------------------------------------------------ memória virtual (arquivo de paginação)
+
+    /// <summary>Manual vazio + Auto falso = memória virtual desligada. Tamanhos em MB; 0/0 num arquivo = tamanho gerenciado pelo Windows.</summary>
+    public sealed record PageFileInfo(bool Auto, List<(string Path, uint InitMb, uint MaxMb)> Manual, uint AllocatedMb,
+                                      double RamGb, double CommitPeakGb, double CommitLimitGb);
+
+    /// <summary>Tamanho mínimo recomendado em GB: quanto menos RAM, mais o Windows depende da memória virtual
+    /// (RAM + memória virtual: 8 GB → 20, 16 GB → 32, 32 GB → 40). Nunca abaixo do pico de uso desde que ligou + 2 GB de folga.</summary>
+    public static double RecommendedPageFileGb(double ramGb, double commitPeakGb)
+    {
+        double byRam = ramGb <= 8 ? ramGb * 1.5 : ramGb <= 16 ? ramGb : 8;
+        return Math.Ceiling(Math.Max(byRam, commitPeakGb - ramGb + 2));
+    }
+
+    public static CheckFinding PageFile(PageFileInfo p)
+    {
+        double rec = RecommendedPageFileGb(p.RamGb, p.CommitPeakGb);
+        const string what = " A memória virtual é um espaço no SSD que o Windows usa como extensão da RAM. Ela não deixa o PC mais rápido: " +
+                            "evita que jogos e programas fechem com \"memória insuficiente\" quando a RAM enche.";
+        var fix = new { FixLabel = "DEIXAR O WINDOWS GERENCIAR", Fix = "pagefile:auto" };
+
+        if (!p.Auto && p.Manual.Count == 0)
+            return new(false, "Memória virtual desligada",
+                $"Sem ela, o PC pode travar ou fechar jogos quando a RAM ({p.RamGb:0} GB) enche, mesmo parecendo sobrar memória." + what +
+                $" Recomendado: gerenciada pelo Windows (ou pelo menos {rec:0} GB).") { FixLabel = fix.FixLabel, Fix = fix.Fix };
+
+        // Pico de uso perto do limite: falta memória de verdade (mais RAM resolve; memória virtual só segura o tranco).
+        if (p.CommitLimitGb > 0 && p.CommitPeakGb >= p.CommitLimitGb * 0.9)
+            return new(false, "Memória quase no limite",
+                $"O PC já usou {p.CommitPeakGb:0.#} de {p.CommitLimitGb:0.#} GB possíveis (RAM + memória virtual) desde que ligou." + what +
+                (p.Auto ? " Ela já está no automático; se acontecer sempre, o ganho real é mais RAM." : $" Deixe o Windows gerenciar (ou use pelo menos {rec:0} GB); se acontecer sempre, o ganho real é mais RAM."))
+                { FixLabel = p.Auto ? null : fix.FixLabel, Fix = p.Auto ? null : fix.Fix };
+
+        if (p.Auto || p.Manual.All(m => m.MaxMb == 0))
+            return new(true, "Memória virtual gerenciada pelo Windows",
+                $"Configuração recomendada{(p.AllocatedMb > 0 ? $", hoje com {p.AllocatedMb / 1024.0:0.#} GB" : "")}. " +
+                $"O Windows aumenta sozinho se precisar; para {p.RamGb:0} GB de RAM, o mínimo indicado é {rec:0} GB." + what);
+
+        double maxGb = p.Manual.Sum(m => m.MaxMb) / 1024.0;
+        return maxGb < rec
+            ? new(false, "Memória virtual pequena",
+                $"Configurada à mão com no máximo {maxGb:0.#} GB; o recomendado para {p.RamGb:0} GB de RAM é pelo menos {rec:0} GB." + what +
+                " Tamanho fixo pequeno é um dos ajustes \"de otimização\" que mais causam travamento em jogos.") { FixLabel = fix.FixLabel, Fix = fix.Fix }
+            : new(null, "Memória virtual configurada à mão",
+                $"Máximo de {maxGb:0.#} GB, acima do recomendado ({rec:0} GB): está bom. Tamanho fixo não traz ganho de desempenho; o automático do Windows é o mais seguro." + what)
+                { FixLabel = fix.FixLabel, Fix = fix.Fix };
+    }
+
+    public static PageFileInfo ReadPageFile()
+    {
+        bool auto = false; double ram = 0; uint alloc = 0;
+        var manual = new List<(string, uint, uint)>();
+        using (var s = new ManagementObjectSearcher("SELECT AutomaticManagedPagefile, TotalPhysicalMemory FROM Win32_ComputerSystem"))
+            foreach (ManagementObject o in s.Get())
+            {
+                auto = o["AutomaticManagedPagefile"] is true;
+                ram = Convert.ToDouble(o["TotalPhysicalMemory"]) / (1L << 30);
+            }
+        if (!auto)
+            using (var s = new ManagementObjectSearcher("SELECT Name, InitialSize, MaximumSize FROM Win32_PageFileSetting"))
+                foreach (ManagementObject o in s.Get())
+                    manual.Add(((string)o["Name"], Convert.ToUInt32(o["InitialSize"] ?? 0u), Convert.ToUInt32(o["MaximumSize"] ?? 0u)));
+        using (var s = new ManagementObjectSearcher("SELECT AllocatedBaseSize FROM Win32_PageFileUsage"))
+            foreach (ManagementObject o in s.Get()) alloc += Convert.ToUInt32(o["AllocatedBaseSize"]);
+
+        double peak = 0, limit = 0;
+        var pi = new PerfInfo { cb = (uint)Marshal.SizeOf<PerfInfo>() };
+        if (GetPerformanceInfo(ref pi, pi.cb))
+        {
+            double page = (double)pi.PageSize / (1L << 30);
+            peak = (double)pi.CommitPeak * page;
+            limit = (double)pi.CommitLimit * page;
+        }
+        return new(auto, manual, alloc, ram, peak, limit);
+    }
+
+    /// <summary>Volta a memória virtual para o padrão do Windows (gerenciada pelo sistema). Vale depois de reiniciar.</summary>
+    public static void SetPageFileAuto()
+    {
+        using var s = new ManagementObjectSearcher("SELECT * FROM Win32_ComputerSystem");
+        foreach (ManagementObject o in s.Get())
+        {
+            o["AutomaticManagedPagefile"] = true;
+            o.Put();
+        }
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct PerfInfo
+    {
+        public uint cb;
+        public nuint CommitTotal, CommitLimit, CommitPeak, PhysicalTotal, PhysicalAvailable, SystemCache, KernelTotal, KernelPaged, KernelNonpaged, PageSize;
+        public uint HandleCount, ProcessCount, ThreadCount;
+    }
+
+    [DllImport("psapi.dll", SetLastError = true)]
+    private static extern bool GetPerformanceInfo(ref PerfInfo info, uint size);
 }
