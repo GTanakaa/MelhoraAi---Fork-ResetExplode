@@ -8,7 +8,7 @@ public sealed record FrameSummary(int Frames, double Seconds, double AvgFps, dou
 
 /// <summary>Uma sessão salva, para comparar antes/depois.</summary>
 public sealed record GameSessionRecord(DateTime Date, string Game, double AvgFps, double Low1, double Low01,
-                                       double StuttersPerMin, string Limiter);
+                                       double StuttersPerMin, string Limiter, bool GameMode = false);
 
 public sealed record SessionDiagnosis(string Title, List<string> Findings, List<string> Steps, List<CheckFinding> Bios);
 
@@ -135,7 +135,8 @@ public static class GameSessionReport
                           .OrderByDescending(h => h.Date).FirstOrDefault();
         if (prev == null) return null;
         static string D(string name, double a, double b) => $"{name} {a:0} → {b:0} ({(a > 0 ? (b - a) / a * 100 : 0):+0;-0;0}%)";
-        return $"Comparado com {prev.Date:dd/MM HH:mm}: {D("médio", prev.AvgFps, now.AvgFps)} · {D("1% low", prev.Low1, now.Low1)} · " +
+        string mode = prev.GameMode == now.GameMode ? "" : now.GameMode ? " (antes sem, agora com o Modo jogo)" : " (antes com, agora sem o Modo jogo)";
+        return $"Comparado com {prev.Date:dd/MM HH:mm}{mode}: {D("médio", prev.AvgFps, now.AvgFps)} · {D("1% low", prev.Low1, now.Low1)} · " +
                $"{D("0,1% low", prev.Low01, now.Low01)} · engasgos/min {prev.StuttersPerMin:0.#} → {now.StuttersPerMin:0.#}";
     }
 

@@ -65,6 +65,7 @@ public partial class MainWindow
         }
         catch (Exception ex) { LGameCount.Text = "Falhou: " + ex.Message; }
         finally { BtnScanGames.IsEnabled = true; }
+        if (_settings.AutoGameMode) await RefreshGameModeTargetsAsync();
     }
 
     private void ApplyGameFilter()
@@ -175,6 +176,7 @@ public partial class MainWindow
         _lp.Extra = LExtra.Text.Trim();
         try { _settings.Save(); } catch { }
         UpdateLauncherPreview();
+        if (_settings.AutoGameMode) _ = RefreshGameModeTargetsAsync();
     }
 
     private void LProfile_Changed(object sender, RoutedEventArgs e) => SaveProfileFromControls();
@@ -212,6 +214,7 @@ public partial class MainWindow
         _lp.ExePath = dlg.FileName;
         try { _settings.Save(); } catch { }
         await ShowExeAsync(_lg, _lp);
+        if (_settings.AutoGameMode) await RefreshGameModeTargetsAsync();
     }
 
     // ---------------- Programas auxiliares ----------------

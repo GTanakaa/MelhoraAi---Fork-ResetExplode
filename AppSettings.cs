@@ -57,6 +57,10 @@ public sealed class AppSettings
     public List<BenchRecord> BenchRecords { get; set; } = new();
     // Sessão de jogo: últimas sessões (para antes/depois)
     public List<GameSessionRecord> GameSessions { get; set; } = new();
+    // Modo jogo automático: aplica o perfil do jogo quando ele abre por qualquer caminho
+    public bool AutoGameMode { get; set; }
+    /// <summary>Plano de energia a devolver se o app fechar no meio de um jogo com o Modo jogo ativo.</summary>
+    public string? GameModePrevPlan { get; set; }
 
     // MELHORA OTIMIZA: valores originais dos ajustes do Windows antes da primeira alteração ("<ausente>" = não existia)
     public Dictionary<string, string?> TweakBackup { get; set; } = new();

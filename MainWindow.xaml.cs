@@ -119,6 +119,7 @@ public partial class MainWindow : Window
             if (PageOptimize.IsVisible) UpdateRamStatus();
         };
         _timer.Start();
+        InitGameMode();
 
         StateChanged += (_, _) =>
         {
@@ -136,6 +137,7 @@ public partial class MainWindow : Window
             UnregisterHotKey(new System.Windows.Interop.WindowInteropHelper(this).Handle, HotkeyId);
             ShutdownInteg();
             _launchCts?.Cancel();
+            StopGameModeOnExit();
             _monitor.Dispose();
         };
     }
@@ -715,7 +717,7 @@ public partial class MainWindow : Window
             BnGraph.Points = new PointCollection(pts.Select((y, i) => new Point(i * 600.0 / Math.Max(1, pts.Count - 1), 100 - Math.Min(y, top) / top * 100)));
             BnGraphScale.Text = $"escala 0–{top:0} ms · mediana {fs.MedianMs:0.#} ms";
 
-            var r = new GameSessionRecord(DateTime.Now, game, fs.AvgFps, fs.Low1, fs.Low01, fs.StuttersPerMin, BottleneckAnalyzer.Title(main));
+            var r = new GameSessionRecord(DateTime.Now, game, fs.AvgFps, fs.Low1, fs.Low01, fs.StuttersPerMin, BottleneckAnalyzer.Title(main), _gm != null);
             BnCompare.Text = GameSessionReport.Compare(_settings.GameSessions, r) ?? "Primeira sessão deste jogo: grave de novo depois de um ajuste para ver o antes/depois.";
             _settings.GameSessions.Insert(0, r);
             if (_settings.GameSessions.Count > 30) _settings.GameSessions.RemoveRange(30, _settings.GameSessions.Count - 30);
@@ -739,7 +741,7 @@ public partial class MainWindow : Window
     private void UpdateSessionHistory()
     {
         var h = _settings.GameSessions.Take(8)
-            .Select(s => $"{s.Date:dd/MM HH:mm}  {(s.Game.Length > 18 ? s.Game[..18] : s.Game),-18}  médio {s.AvgFps,4:0} · 1% {s.Low1,4:0} · 0,1% {s.Low01,4:0} · {s.Limiter}")
+            .Select(s => $"{s.Date:dd/MM HH:mm}  {(s.Game.Length > 18 ? s.Game[..18] : s.Game),-18}  médio {s.AvgFps,4:0} · 1% {s.Low1,4:0} · 0,1% {s.Low01,4:0} · {s.Limiter}{(s.GameMode ? " · Modo jogo" : "")}")
             .ToList();
         BnHistory.ItemsSource = h;
         BnHistoryTitle.Visibility = h.Count > 0 ? Visibility.Visible : Visibility.Collapsed;

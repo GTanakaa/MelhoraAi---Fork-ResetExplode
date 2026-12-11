@@ -1148,6 +1148,13 @@
                                 <Button x:Name="BtnScanGames" Style="{StaticResource OutlineButton}" Content="ATUALIZAR LISTA" Padding="14,8" Margin="0,0,8,0" Click="BtnScanGames_Click"/>
                                 <Button Style="{StaticResource OutlineButton}" Content="+ ADICIONAR .EXE" Padding="14,8" Click="BtnAddExe_Click"/>
                             </WrapPanel>
+                            <Border Style="{StaticResource CardBorder}" Padding="14,12" Margin="0,10,0,0">
+                                <StackPanel>
+                                    <CheckBox x:Name="GmChk" Content="Modo jogo automático" FontWeight="SemiBold" Click="GmChk_Click"
+                                              ToolTip="Aplica a prioridade e o plano de energia do perfil sempre que o jogo abrir, mesmo pela Steam ou por um atalho. Desfaz tudo quando o jogo fecha."/>
+                                    <TextBlock x:Name="GmStatus" Foreground="{DynamicResource Muted}" FontSize="11" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                                </StackPanel>
+                            </Border>
                         </StackPanel>
                         <ListBox x:Name="LGameList" Grid.Row="2" ItemContainerStyle="{StaticResource ListNavItem}" SelectionChanged="LGameList_Changed">
                             <ListBox.ItemTemplate>
@@ -1194,7 +1201,7 @@
                                         <Button Style="{StaticResource OutlineButton}" Content="PERFIL PARA MAIS FPS" Padding="14,8" Click="BtnRecommended_Click"/>
                                     </WrapPanel>
                                     <TextBlock Foreground="{DynamicResource Faint}" FontSize="11" TextWrapping="Wrap" Margin="0,8,0,0">
-                                        Prioridade e plano de energia valem só durante o jogo. As opções de GPU e tela cheia são gravadas para o .exe do jogo no Windows
+                                        Prioridade e plano de energia valem só durante o jogo (com o Modo jogo automático, valem também quando ele abre pela Steam ou por atalho). As opções de GPU e tela cheia são gravadas para o .exe do jogo no Windows
                                         (o programa descobre o .exe sozinho; se errar, escolha o certo).
                                     </TextBlock>
                                 </StackPanel>

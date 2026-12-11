@@ -109,6 +109,22 @@ public static class GameLauncher
         return m.Success ? m.Value : null;
     }
 
+    /// <summary>Ativa o Alto desempenho. Devolve o plano anterior para restaurar, ou null se já estava nele (nada a desfazer).</summary>
+    internal static string? EnterHighPerf()
+    {
+        string? old = ActiveScheme();
+        if (string.Equals(old, HighPerformance, StringComparison.OrdinalIgnoreCase)) return null;
+        if (!PowerCfg("/list").Contains(HighPerformance, StringComparison.OrdinalIgnoreCase))
+            PowerCfg($"-duplicatescheme {HighPerformance} {HighPerformance}");
+        PowerCfg($"/setactive {HighPerformance}");
+        return old;
+    }
+
+    internal static void RestorePlan(string plan) => PowerCfg($"/setactive {plan}");
+
+    internal static ProcessPriorityClass PriorityOf(string p) =>
+        p switch { "high" => ProcessPriorityClass.High, "above" => ProcessPriorityClass.AboveNormal, _ => ProcessPriorityClass.Normal };
+
     // ---------------- Iniciar ----------------
 
     private static Process? FindGameProcess(string dir, string? exe)
@@ -141,17 +157,7 @@ public static class GameLauncher
         try
         {
             status("Aplicando o perfil…");
-            if (p.HighPerfPlan)
-            {
-                oldPlan = ActiveScheme();
-                if (!string.Equals(oldPlan, HighPerformance, StringComparison.OrdinalIgnoreCase))
-                {
-                    if (!PowerCfg("/list").Contains(HighPerformance, StringComparison.OrdinalIgnoreCase))
-                        PowerCfg($"-duplicatescheme {HighPerformance} {HighPerformance}");
-                    PowerCfg($"/setactive {HighPerformance}");
-                }
-                else oldPlan = null; // já estava em Alto desempenho: nada a restaurar
-            }
+            if (p.HighPerfPlan) oldPlan = EnterHighPerf();
 
             string? exe = p.ExePath ?? g.ExePath ?? FindMainExe(g.InstallDir, g.Name);
             if (exe != null && File.Exists(exe))
@@ -198,7 +204,7 @@ public static class GameLauncher
                 {
                     string? real = game.MainModule?.FileName;
                     if (real != null) { learnedExe(real); }
-                    game.PriorityClass = p.Priority switch { "high" => ProcessPriorityClass.High, "above" => ProcessPriorityClass.AboveNormal, _ => ProcessPriorityClass.Normal };
+                    game.PriorityClass = PriorityOf(p.Priority);
                 }
                 catch { }
                 status($"{g.Name} em execução" + (p.Priority != "normal" ? $" · prioridade {(p.Priority == "high" ? "alta" : "acima do normal")}" : "") + ".");
@@ -218,7 +224,7 @@ public static class GameLauncher
         catch (Exception ex) { status("Falhou: " + ex.Message); }
         finally
         {
-            if (oldPlan != null) { try { PowerCfg($"/setactive {oldPlan}"); } catch { } }
+            if (oldPlan != null) { try { RestorePlan(oldPlan); } catch { } }
             foreach (var (proc, close) in helpers)
             {
                 if (!close) continue;
