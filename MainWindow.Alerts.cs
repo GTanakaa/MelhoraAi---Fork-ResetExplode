@@ -18,7 +18,7 @@ public partial class MainWindow
     private string? _alertNav;
     private DateTime _nextCrashCheck, _nextDiskCheck;
     private long _cpuIdle0, _cpuTotal0;
-    private bool _alertBusy;
+    private bool _alertBusy, _alertWarm;
 
     [DllImport("kernel32.dll")] private static extern bool GetSystemTimes(out long idle, out long kernel, out long user);
     [DllImport("shell32.dll")] private static extern int SHQueryUserNotificationState(out int state);
@@ -78,8 +78,15 @@ public partial class MainWindow
                     "Acima disso ele reduz o clock e o desempenho cai. Confira poeira, ventoinhas do gabinete e a pasta térmica.", "NavSensors"));
                 Add(_alerts.Temp("gpu", "Placa de vídeo", MainGpuTemp(), AlertRules.GpuLimit, now,
                     "Acima disso a placa reduz o clock e o FPS cai. Clique para ver o passo a passo de \"Esquenta demais\" no Assistente UV/OC.", "NavTune"));
+                if (!IsVisible) _alertWarm = true;
                 Add(_alerts.Temp("hotspot", "Ponto mais quente da placa de vídeo", GpuRow(SensorType.Temperature, "GPU Hot Spot")?.RawValue, AlertRules.HotspotLimit, now,
                     "O hot spot muito acima da temperatura normal costuma ser pasta térmica seca ou mal espalhada. Veja \"Esquenta demais\" no Assistente UV/OC.", "NavTune"));
+            }
+
+            else if (_alertWarm && !IsVisible && !NeedsLive)
+            {
+                _alertWarm = false;
+                TrimMemory(); // acabou o uso pesado com a janela escondida: devolve a memória dos sensores
             }
 
             if (DateTime.Now >= _nextCrashCheck)
