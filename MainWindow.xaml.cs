@@ -45,6 +45,7 @@ public partial class MainWindow : Window
     public sealed record MeterItem(string Label, string Value, double Fraction);
     private readonly FrameMonitor _frames = new();
     private BottleneckSession? _bnSession;
+    private readonly Dictionary<int, string> _bnNames = new(); // pid → nome visto em primeiro plano durante a sessão
     private double _balanceRatio = 1;
     private OverlayWindow? _overlay;
     private DispatcherTimer? _overlayTimer;
@@ -577,6 +578,7 @@ public partial class MainWindow : Window
         var (ratio, text) = BottleneckAnalyzer.Balance(_gpuIdx, _cpuIdx);
         _balanceRatio = ratio;
         BnCpuName.Text = $"CPU · {GameCatalog.ShortCpuName(_cpuName)}";
+        UpdateSessionHistory();
         BnGpuName.Text = $"GPU · {GameCatalog.ShortGpuName(_gpuName)}";
         BnBalanceText.Text = text;
 
@@ -635,6 +637,7 @@ public partial class MainWindow : Window
         if (_bnSession != null)
         {
             _bnSession.Add(s);
+            if (frames != null) _bnNames[frames.ProcessId] = frames.ProcessName;
             var el = DateTime.Now - _bnSession.Start;
             BnSessionStatus.Text = $"Coletando… {el:m\\:ss} de {_bnSession.Duration:m\\:ss} · {_bnSession.Count} amostras · " +
                                    (frames != null ? $"jogo detectado: {frames.ProcessName}" : "abra o jogo agora");
@@ -647,6 +650,7 @@ public partial class MainWindow : Window
         if (_bnSession != null)
         {
             _bnSession = null;
+            _frames.StopRecording();
             BtnBnSession.Content = "INICIAR ANÁLISE";
             BtnBnSession.Style = (Style)FindResource("PrimaryButton");
             BnSessionStatus.Text = "Análise cancelada.";
@@ -654,24 +658,36 @@ public partial class MainWindow : Window
         }
         int minutes = int.Parse(CheckedTag(BnDurationPanel) ?? "1");
         _bnSession = new BottleneckSession { Duration = TimeSpan.FromMinutes(minutes) };
+        _bnNames.Clear();
+        _frames.Start();
+        _frames.StartRecording();
         BnResult.Visibility = Visibility.Collapsed;
         BtnBnSession.Content = "CANCELAR";
         BtnBnSession.Style = (Style)FindResource("OutlineButton");
         BnSessionStatus.Text = "Coletando… abra o jogo agora.";
     }
 
-    private void FinishBottleneckSession()
+    private async void FinishBottleneckSession()
     {
         var sess = _bnSession!;
         _bnSession = null;
+        var rec = _frames.StopRecording();
         BtnBnSession.Content = "INICIAR ANÁLISE";
         BtnBnSession.Style = (Style)FindResource("PrimaryButton");
-        BnSessionStatus.Text = $"Análise concluída às {DateTime.Now:HH:mm} ({sess.Count} amostras).";
+        BnSessionStatus.Text = $"Análise concluída às {DateTime.Now:HH:mm} ({sess.Count} amostras). Verificando os ajustes deste PC…";
 
+        // Jogo = o processo que mais apresentou quadros; nome visto em primeiro plano, senão o do processo.
+        string Name(int pid) => _bnNames.TryGetValue(pid, out var n) ? n : FrameMonitor.ProcessName(pid);
+        int? gamePid = GameSessionReport.PickGame(rec, Name, Environment.ProcessId);
+        var ms = gamePid is int gp ? rec[gp] : new List<double>();
+        var fs = GameSessionReport.Summarize(ms);
         var main = sess.Main ?? Limiter.Capped;
-        BnResultTitle.Text = $"Resultado: {BottleneckAnalyzer.Title(main)}";
+        var diag = GameSessionReport.Diagnose(fs, main, sess.Avg(x => x.GpuLoad), sess.Max(x => x.GpuTemp), _cpuName);
+        bool valid = fs.Frames >= 300 && fs.Seconds >= 20;
+        bool stutter = valid && (fs.StuttersPerMin >= 5 || fs.Low01 < fs.Low1 * 0.5);
+
+        BnResultTitle.Text = diag.Title;
         var parts = new List<string>();
-        if (sess.AvgFps is double fps) parts.Add($"FPS médio {fps:0}");
         if (sess.Avg(x => x.GpuLoad) is double g) parts.Add($"GPU média {g:0} %");
         if (sess.Avg(x => x.CpuTotal) is double c) parts.Add($"CPU média {c:0} %");
         if (sess.Avg(x => x.CpuMaxCore) is double k) parts.Add($"núcleo mais ocupado {k:0} %");
@@ -680,8 +696,53 @@ public partial class MainWindow : Window
         BnResultSummary.Text = string.Join(" · ", parts);
         BnDistribution.ItemsSource = sess.Distribution()
             .Select(d => new MeterItem($"{BottleneckAnalyzer.Title(d.Limiter)} — % do tempo", $"{d.Pct:0} %", d.Pct / 100)).ToList();
-        BnResultAdvice.Text = BottleneckAnalyzer.Advice(main);
+        BnFindings.ItemsSource = diag.Findings;
+        BnSteps.ItemsSource = diag.Steps.Select((s, i) => $"{i + 1}. {s}").ToList();
+
+        BnFpsPanel.Visibility = valid ? Visibility.Visible : Visibility.Collapsed;
+        BnCompare.Text = "";
+        if (valid)
+        {
+            string game = gamePid is int p ? Name(p) : "jogo";
+            BnFpsGame.Text = $"{game.ToUpperInvariant()} · {fs.Seconds / 60:0.#} MIN · {fs.Frames:N0} QUADROS";
+            BnAvg.Text = $"{fs.AvgFps:0}";
+            BnLow1.Text = $"{fs.Low1:0}";
+            BnLow01.Text = $"{fs.Low01:0}";
+            BnStutter.Text = $"{fs.StuttersPerMin:0.#}";
+
+            var pts = GameSessionReport.Downsample(ms, 600);
+            double top = Math.Max(fs.MedianMs * 3, 1000 / Math.Max(1, fs.Low01) * 1.3);
+            BnGraph.Points = new PointCollection(pts.Select((y, i) => new Point(i * 600.0 / Math.Max(1, pts.Count - 1), 100 - Math.Min(y, top) / top * 100)));
+            BnGraphScale.Text = $"escala 0–{top:0} ms · mediana {fs.MedianMs:0.#} ms";
+
+            var r = new GameSessionRecord(DateTime.Now, game, fs.AvgFps, fs.Low1, fs.Low01, fs.StuttersPerMin, BottleneckAnalyzer.Title(main));
+            BnCompare.Text = GameSessionReport.Compare(_settings.GameSessions, r) ?? "Primeira sessão deste jogo: grave de novo depois de um ajuste para ver o antes/depois.";
+            _settings.GameSessions.Insert(0, r);
+            if (_settings.GameSessions.Count > 30) _settings.GameSessions.RemoveRange(30, _settings.GameSessions.Count - 30);
+            _settings.Save();
+            UpdateSessionHistory();
+        }
         BnResult.Visibility = Visibility.Visible;
+
+        var pc = await Task.Run(() =>
+        {
+            var l = PerfCheckup.Run();
+            try { l.Add(RamCheck.PageFile(RamCheck.ReadPageFile())); } catch { }
+            return l;
+        });
+        var fixes = diag.Bios.Concat(GameSessionReport.RankFixes(pc, main, stutter)).ToList();
+        if (fixes.Count == 0) fixes.Add(new(true, "Nada pendente", "Windows, memória e placa de vídeo já estão nos ajustes recomendados."));
+        BnFixes.ItemsSource = fixes;
+        BnSessionStatus.Text = $"Análise concluída às {DateTime.Now:HH:mm} ({sess.Count} amostras).";
+    }
+
+    private void UpdateSessionHistory()
+    {
+        var h = _settings.GameSessions.Take(8)
+            .Select(s => $"{s.Date:dd/MM HH:mm}  {(s.Game.Length > 18 ? s.Game[..18] : s.Game),-18}  médio {s.AvgFps,4:0} · 1% {s.Low1,4:0} · 0,1% {s.Low01,4:0} · {s.Limiter}")
+            .ToList();
+        BnHistory.ItemsSource = h;
+        BnHistoryTitle.Visibility = h.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     // ---------------- MELHORA BENCH ----------------

@@ -26,6 +26,8 @@ public sealed class FrameMonitor : IDisposable
     private readonly object _lock = new();
     private readonly Dictionary<int, Queue<double>> _presents = new(); // pid → timestamps (ms, relógio do ETW)
     private readonly Dictionary<int, long> _lastSeen = new();           // pid → Stopwatch do último evento recebido
+    private Dictionary<int, List<double>>? _rec;                         // gravação de sessão: pid → todos os frametimes (ms)
+    private readonly Dictionary<int, double> _recLast = new();
 
     public bool Running => _thread?.IsAlive == true;
     public string? Error { get; private set; }
@@ -70,6 +72,33 @@ public sealed class FrameMonitor : IDisposable
             q.Enqueue(t);
             while (q.Count > 0 && q.Peek() < t - HistoryMs) q.Dequeue();
             _lastSeen[e.ProcessID] = Stopwatch.GetTimestamp();
+            if (_rec != null)
+            {
+                if (_recLast.TryGetValue(e.ProcessID, out double prev))
+                {
+                    if (!_rec.TryGetValue(e.ProcessID, out var list)) _rec[e.ProcessID] = list = new List<double>();
+                    list.Add(t - prev);
+                }
+                _recLast[e.ProcessID] = t;
+            }
+        }
+    }
+
+    /// <summary>Começa a guardar todos os frametimes de todos os processos (sessão de jogo). Sem janela de 10 s.</summary>
+    public void StartRecording()
+    {
+        lock (_lock) { _rec = new(); _recLast.Clear(); }
+    }
+
+    /// <summary>Para a gravação e devolve pid → frametimes (ms). Vazio se nada apresentou quadros.</summary>
+    public Dictionary<int, List<double>> StopRecording()
+    {
+        lock (_lock)
+        {
+            var r = _rec ?? new();
+            _rec = null;
+            _recLast.Clear();
+            return r;
         }
     }
 
@@ -112,7 +141,7 @@ public sealed class FrameMonitor : IDisposable
         return pid == 0 || pid == Environment.ProcessId ? null : GetStats((int)pid);
     }
 
-    private static string ProcessName(int pid)
+    internal static string ProcessName(int pid)
     {
         try { return Process.GetProcessById(pid).ProcessName; }
         catch { return $"PID {pid}"; }

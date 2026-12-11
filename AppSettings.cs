@@ -55,6 +55,8 @@ public sealed class AppSettings
     // MELHORA BENCH: últimos resultados (mais recente primeiro)
     public List<BenchRun> BenchRuns { get; set; } = new();
     public List<BenchRecord> BenchRecords { get; set; } = new();
+    // Sessão de jogo: últimas sessões (para antes/depois)
+    public List<GameSessionRecord> GameSessions { get; set; } = new();
 
     // MELHORA OTIMIZA: valores originais dos ajustes do Windows antes da primeira alteração ("<ausente>" = não existia)
     public Dictionary<string, string?> TweakBackup { get; set; } = new();
