@@ -16,6 +16,8 @@
 - **Atualização em um clique:** o app confere esta página de downloads uma vez por dia; quando há versão nova, um clique no
   aviso baixa o .exe novo, confere o SHA-256 publicado aqui e reabre o app já atualizado. Para procurar na hora, clique
   na versão no rodapé do menu ou em "Procurar atualização" no ícone perto do relógio.
+- **Ping para servidores de jogos (Rede):** ping, variação e perda até cada região da Valve (CS2, Dota 2, Deadlock) e do
+  Fortnite, com a melhor região para você.
 - **Limpeza de disco (MELHORA OTIMIZA):** mede antes e apaga só o marcado: temporários, restos do Windows Update, lixeira
   e cache de shaders (DirectX, NVIDIA, AMD, Intel), que resolve engasgos que começaram depois de atualizar o driver.
 - **Relatório sem dados pessoais:** nome do computador, números de série e endereços de rede ficam fora do relatório exportado.

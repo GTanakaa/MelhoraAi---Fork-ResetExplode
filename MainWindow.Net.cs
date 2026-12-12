@@ -43,7 +43,7 @@ public partial class MainWindow
     private async void BtnNetTest_Click(object sender, RoutedEventArgs e)
     {
         if (_netRunning) { _netCts?.Cancel(); return; }
-        if (AnyBenchRunning || TestRunning) { NetStatus.Text = "Termine o outro teste antes."; return; }
+        if (AnyBenchRunning || TestRunning || _gamePingCts != null) { NetStatus.Text = "Termine o outro teste antes."; return; }
 
         _netRunning = true;
         _netCts = new CancellationTokenSource();
@@ -71,6 +71,33 @@ public partial class MainWindow
             _netCts?.Dispose();
             _netCts = null;
             BtnNetTest.Content = "TESTAR";
+        }
+    }
+
+    // ================= Ping para servidores de jogos =================
+
+    private CancellationTokenSource? _gamePingCts;
+
+    private async void BtnGamePing_Click(object sender, RoutedEventArgs e)
+    {
+        if (_gamePingCts != null) { _gamePingCts.Cancel(); return; }
+        if (_netRunning) { GamePingStatus.Text = "Espere o teste de rede terminar (os dois juntos atrapalham a medição)."; return; }
+        _gamePingCts = new CancellationTokenSource();
+        BtnGamePing.Content = "CANCELAR";
+        GamePingGroups.ItemsSource = null;
+        try
+        {
+            var groups = await GamePing.Run(t => Dispatcher.BeginInvoke(new Action(() => GamePingStatus.Text = t)), _gamePingCts.Token);
+            GamePingGroups.ItemsSource = groups;
+            GamePingStatus.Text = $"Medido às {DateTime.Now:HH:mm:ss}. Downloads e streaming abertos aumentam o ping.";
+        }
+        catch (OperationCanceledException) { GamePingStatus.Text = "Medição cancelada."; }
+        catch (Exception ex) { GamePingStatus.Text = "Falhou: " + ex.Message; }
+        finally
+        {
+            _gamePingCts.Dispose();
+            _gamePingCts = null;
+            BtnGamePing.Content = "MEDIR";
         }
     }
 

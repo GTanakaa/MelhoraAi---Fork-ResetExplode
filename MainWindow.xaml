@@ -871,6 +871,59 @@
                         </Grid>
                         <TextBlock x:Name="NetStatus" Text="Pronto. O teste leva cerca de 30 segundos." Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,0,0,16"/>
                         <ItemsControl x:Name="NetCards" ItemTemplate="{StaticResource CardTemplate}"/>
+
+                        <!-- Ping para servidores de jogos -->
+                        <Border Style="{StaticResource CardBorder}" Margin="0,0,0,14">
+                            <StackPanel>
+                                <Grid Margin="0,0,0,6">
+                                    <StackPanel Margin="0,0,120,0">
+                                        <TextBlock Text="PING PARA SERVIDORES DE JOGOS" Style="{StaticResource Label}"/>
+                                        <TextBlock x:Name="GamePingStatus" Foreground="{DynamicResource Faint}" FontSize="11" TextWrapping="Wrap"
+                                                   Text="Mede o ping, a variação e a perda até cada região e mostra a melhor para você. Leva cerca de 10 segundos."/>
+                                    </StackPanel>
+                                    <Button x:Name="BtnGamePing" Style="{StaticResource PrimaryButton}" Content="MEDIR" Padding="18,8"
+                                            HorizontalAlignment="Right" VerticalAlignment="Top" Click="BtnGamePing_Click"/>
+                                </Grid>
+                                <ItemsControl x:Name="GamePingGroups">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Margin="0,14,0,0">
+                                                <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="SemiBold"/>
+                                                <TextBlock Text="{Binding Summary}" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,2,0,6"/>
+                                                <ItemsControl ItemsSource="{Binding Rows}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="0,6">
+                                                                <Grid>
+                                                                    <Grid.ColumnDefinitions>
+                                                                        <ColumnDefinition Width="*"/>
+                                                                        <ColumnDefinition Width="90"/>
+                                                                        <ColumnDefinition Width="110"/>
+                                                                    </Grid.ColumnDefinitions>
+                                                                    <StackPanel>
+                                                                        <TextBlock Text="{Binding Region}" TextTrimming="CharacterEllipsis"/>
+                                                                        <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource Faint}" FontSize="11"/>
+                                                                    </StackPanel>
+                                                                    <TextBlock Grid.Column="1" Text="{Binding Quality}" Foreground="{DynamicResource Muted}" FontSize="11"
+                                                                               VerticalAlignment="Center"/>
+                                                                    <TextBlock Grid.Column="2" Text="{Binding PingText}" FontFamily="{StaticResource Mono}"
+                                                                               HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                                                </Grid>
+                                                            </Border>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Foreground="{DynamicResource Faint}" FontSize="11" TextWrapping="Wrap" Margin="0,12,0,0">
+                                    Valve: a lista oficial de servidores que o Steam usa (mostra as 6 regiões mais rápidas para você). Fortnite: os endereços de
+                                    ping da própria Epic. League of Legends e Valorant ficam de fora porque a Riot bloqueia ping nos servidores dela.
+                                    O ping no jogo costuma ficar alguns ms acima deste.
+                                </TextBlock>
+                            </StackPanel>
+                        </Border>
                         <TextBlock Foreground="{DynamicResource Faint}" FontSize="11" TextWrapping="Wrap">
                             O teste envia pacotes de ping ao roteador e aos DNS públicos 1.1.1.1 e 8.8.8.8 e baixa/envia dados de teste do servidor público
                             speed.cloudflare.com (cerca de 100 MB no total). Feche downloads, streaming e jogos antes para um resultado fiel.
