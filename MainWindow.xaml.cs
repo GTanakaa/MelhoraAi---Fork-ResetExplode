@@ -905,6 +905,7 @@ public partial class MainWindow : Window
             foreach (var t in _tweaks)
                 try { t.Refresh(); } catch (Exception ex) { t.Status = $"Não foi possível ler: {ex.Message}"; }
             OptTweaks.ItemsSource = _tweaks;
+            _ = RefreshRestoreInfoAsync();
         }
         RefreshApps();
         UpdateRamStatus();
@@ -958,10 +959,12 @@ public partial class MainWindow : Window
         UpdateRamStatus();
     }
 
-    private void Tweak_Click(object sender, RoutedEventArgs e)
+    private async void Tweak_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not CheckBox { Tag: Tweak t } box) return;
         bool turnOn = box.IsChecked == true;
+        box.IsChecked = t.IsOn; // enquanto o ponto de restauração é criado, mostra o estado real
+        if (!await RestoreGuardAsync()) return;
         try
         {
             t.Write(turnOn, _settings);

@@ -16,6 +16,8 @@
 - **Atualização em um clique:** o app confere esta página de downloads uma vez por dia; quando há versão nova, um clique no
   aviso baixa o .exe novo, confere o SHA-256 publicado aqui e reabre o app já atualizado. Para procurar na hora, clique
   na versão no rodapé do menu ou em "Procurar atualização" no ícone perto do relógio.
+- **Ponto de restauração (opcional):** botão para criar na hora e opção, desligada por padrão, de criar um antes de aplicar
+  ajustes do Windows (Otimização e memória virtual do Checkup).
 - **Ping para servidores de jogos (Rede):** ping, variação e perda até cada região da Valve (CS2, Dota 2, Deadlock) e do
   Fortnite, com a melhor região para você.
 - **Limpeza de disco (MELHORA OTIMIZA):** mede antes e apaga só o marcado: temporários, restos do Windows Update, lixeira

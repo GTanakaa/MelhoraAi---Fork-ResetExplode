@@ -65,6 +65,8 @@ public sealed class AppSettings
     public bool TrayHintShown { get; set; }
     // Alertas em segundo plano
     public bool AlertsEnabled { get; set; } = true;
+    /// <summary>Criar ponto de restauração antes de aplicar ajustes do Windows. Opcional, desligado por padrão.</summary>
+    public bool RestoreBeforeTweaks { get; set; }
     /// <summary>Até quando o registro de eventos já foi conferido (quedas e erros de hardware novos são os depois disso).</summary>
     public DateTime? AlertsCheckedAt { get; set; }
     /// <summary>Discos já avisados, por "série|estado": avisa de novo só se o estado piorar.</summary>
