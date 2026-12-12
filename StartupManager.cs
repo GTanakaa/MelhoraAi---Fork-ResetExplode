@@ -14,6 +14,8 @@ public sealed class StartupEntry
     public bool Enabled { get; set; }
     public string Detail { get; init; } = "";          // descrição · fabricante
     public bool FileMissing { get; init; }
+    /// <summary>Atraso que o Windows registrou para este programa na inicialização (vazio = nenhum).</summary>
+    public string Delay { get; set; } = "";
 
     internal string Kind { get; init; } = "";          // Run | Run32 | Folder
     internal string? FilePath { get; init; }           // só para Folder

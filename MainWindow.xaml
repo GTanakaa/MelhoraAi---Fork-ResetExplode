@@ -2529,6 +2529,37 @@
                                     HorizontalAlignment="Right" VerticalAlignment="Top" Click="BtnStartupScan_Click"/>
                         </Grid>
 
+                        <Border Style="{StaticResource CardBorder}" Margin="0,0,0,14">
+                            <StackPanel>
+                                <TextBlock Text="TEMPO DE INICIALIZAÇÃO" Style="{StaticResource Label}" Margin="0,0,0,6"/>
+                                <ItemsControl x:Name="BootSummary">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,1"/></DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock x:Name="BootSlowTitle" Text="O QUE ATRASOU (ÚLTIMOS 60 DIAS)" Style="{StaticResource Label}" Margin="0,14,0,4" Visibility="Collapsed"/>
+                                <TextBlock x:Name="BootSlowNone" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0" Visibility="Collapsed"
+                                           Text="Nos últimos 60 dias o Windows não registrou nenhum programa, serviço ou driver demorando mais que o normal ao iniciar."/>
+                                <ItemsControl x:Name="BootSlow">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="0,6">
+                                                <Grid>
+                                                    <StackPanel Margin="0,0,90,0">
+                                                        <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis"/>
+                                                        <TextBlock Text="{Binding Text}" Foreground="{DynamicResource Faint}" FontSize="11"/>
+                                                    </StackPanel>
+                                                    <TextBlock Text="{Binding Kind}" Foreground="{DynamicResource Muted}" FontSize="11" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Foreground="{DynamicResource Faint}" FontSize="11" TextWrapping="Wrap" Margin="0,10,0,0"
+                                           Text="Dados do próprio Windows (Diagnóstico de desempenho). Ele só registra quem demorou mais que o normal. Serviços e drivers aparecem para você saber a causa; desative só os programas na lista abaixo."/>
+                            </StackPanel>
+                        </Border>
+
                         <Border Style="{StaticResource CardBorder}">
                             <StackPanel>
                                 <Grid Margin="0,0,0,6">
@@ -2563,6 +2594,15 @@
                                                         <TextBlock Text="{Binding Command}" Foreground="{DynamicResource Faint}" FontSize="10.5" TextTrimming="CharacterEllipsis"
                                                                    ToolTip="{Binding Command}" Margin="0,2,0,0"/>
                                                         <TextBlock Text="{Binding Source}" Foreground="{DynamicResource Faint}" FontSize="10.5" Margin="0,1,0,0"/>
+                                                        <TextBlock Text="{Binding Delay}" FontSize="11.5" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,3,0,0">
+                                                            <TextBlock.Style>
+                                                                <Style TargetType="TextBlock">
+                                                                    <Style.Triggers>
+                                                                        <Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed"/></Trigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </TextBlock.Style>
+                                                        </TextBlock>
                                                     </StackPanel>
                                                     <Button Grid.Column="2" Style="{StaticResource OutlineButton}" Content="REMOVER" Padding="12,5" FontSize="11"
                                                             Tag="{Binding}" Click="StartupRemove_Click" VerticalAlignment="Center" Margin="14,0,0,0"/>

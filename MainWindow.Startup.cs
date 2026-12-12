@@ -13,12 +13,33 @@ public partial class MainWindow
         catch (Exception ex) { StartupResult.Text = $"Não foi possível listar: {ex.Message}"; return; }
 
         StartupList.ItemsSource = list;
+        _ = ShowBootPerfAsync(list);
         int on = list.Count(e => e.Enabled);
         StartupSummary.Text = list.Count == 0 ? "NENHUM PROGRAMA NA INICIALIZAÇÃO"
                             : $"{list.Count} PROGRAMAS · {on} ATIVADOS · {list.Count - on} DESATIVADOS";
         BtnStartupRestore.IsEnabled = _settings.StartupRemoved.Count > 0;
         BtnStartupRestore.Content = _settings.StartupRemoved.Count > 0
             ? $"RESTAURAR REMOVIDOS ({_settings.StartupRemoved.Count})" : "RESTAURAR REMOVIDOS";
+    }
+
+    /// <summary>Tempo de inicialização e o que atrasou, do registro do Windows; marca na lista os programas que atrasaram.</summary>
+    private async Task ShowBootPerfAsync(List<StartupEntry> list)
+    {
+        BootSummary.ItemsSource = new[] { "Lendo o registro de inicialização do Windows…" };
+        try
+        {
+            var events = await Task.Run(() => BootPerf.ReadEvents(60));
+            var slow = BootPerf.Slow(events);
+            BootSummary.ItemsSource = BootPerf.Summary(BootPerf.Boots(events));
+            BootSlow.ItemsSource = slow.Take(10).ToList();
+            BootSlowTitle.Visibility = slow.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            BootSlowNone.Visibility = slow.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            foreach (var e in list)
+                e.Delay = BootPerf.Match(e.Command, slow) is { } s ? $"Atrasou a inicialização: {s.Text}" : "";
+            StartupList.ItemsSource = null;
+            StartupList.ItemsSource = list;
+        }
+        catch (Exception ex) { BootSummary.ItemsSource = new[] { "Não foi possível ler o registro de inicialização do Windows: " + ex.Message }; }
     }
 
     private void BtnStartupScan_Click(object sender, RoutedEventArgs e)
