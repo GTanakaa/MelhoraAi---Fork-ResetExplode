@@ -51,6 +51,7 @@ public partial class MainWindow
                             finding.Title, MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK) return;
         if (!await RestoreGuardAsync()) return;
         RamCheck.SetPageFileAuto();
+        LogChange("memória virtual no automático");
         MessageBox.Show("Aplicado. Reinicie o PC para valer.", finding.Title, MessageBoxButton.OK, MessageBoxImage.Information);
         ScanRam();
     }
@@ -68,6 +69,7 @@ public partial class MainWindow
         t.Write(true, _settings);
         _settings.Save();
         t.Refresh();
+        if (t.IsOn) LogChange($"{t.Title}: ligado");
         if (!t.IsOn) MessageBox.Show("O Windows não aceitou a mudança (pode exigir administrador).", t.Title, MessageBoxButton.OK, MessageBoxImage.Warning);
         else if (t.NeedsRestart) MessageBox.Show("Aplicado. Reinicie o PC para valer.", t.Title, MessageBoxButton.OK, MessageBoxImage.Information);
         RunCheckup();

@@ -75,6 +75,8 @@ public partial class MainWindow
             var now = DateTime.UtcNow;
             var results = await Task.Run(() => pick.Select(c => { try { return DiskCleaner.Clean(c, now); } catch { return new CleanResult(0, 0, 1); } }).ToList());
             long freed = results.Sum(r => r.Freed);
+            var shaders = pick.Where((c, i) => c.Key.StartsWith("shaders") && results[i].Freed > 0).Select(c => c.Key switch { "shaders-dx" => "DirectX", "shaders-nvidia" => "NVIDIA", "shaders-amd" => "AMD", _ => "Intel" }).ToList();
+            if (shaders.Count > 0) LogChange("cache de shaders limpo (" + string.Join(", ", shaders) + ")");
             int skipped = results.Sum(r => r.Skipped);
             CleanResultText.Text = $"Liberados {DriveCard.Fmt(freed)}." + (skipped > 0 ? $" {skipped:N0} arquivo(s) em uso ficaram (saem numa próxima limpeza)." : "");
             AddEvent("", "Limpeza de disco", $"Liberados {DriveCard.Fmt(freed)}", DriveCard.Fmt(freed));

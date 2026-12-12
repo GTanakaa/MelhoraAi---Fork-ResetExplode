@@ -16,6 +16,9 @@
 - **Atualização em um clique:** o app confere esta página de downloads uma vez por dia; quando há versão nova, um clique no
   aviso baixa o .exe novo, confere o SHA-256 publicado aqui e reabre o app já atualizado. Para procurar na hora, clique
   na versão no rodapé do menu ou em "Procurar atualização" no ícone perto do relógio.
+- **Antes/depois de cada ajuste (Sessão de jogo):** ao gravar o mesmo jogo de novo, diz se MELHOROU, PIOROU ou ficou SEM
+  DIFERENÇA REAL (menos de 5% é variação normal) e o que mudou entre as duas: ajustes do app, Modo jogo, limpeza de shaders,
+  driver da placa de vídeo e velocidade da RAM (pega também XMP ligado na BIOS e driver instalado fora do app).
 - **Ponto de restauração (opcional):** botão para criar na hora e opção, desligada por padrão, de criar um antes de aplicar
   ajustes do Windows (Otimização e memória virtual do Checkup).
 - **Ping para servidores de jogos (Rede):** ping, variação e perda até cada região da Valve (CS2, Dota 2, Deadlock) e do

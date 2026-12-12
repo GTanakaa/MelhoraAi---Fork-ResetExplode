@@ -722,8 +722,11 @@ public partial class MainWindow : Window
             BnGraph.Points = new PointCollection(pts.Select((y, i) => new Point(i * 600.0 / Math.Max(1, pts.Count - 1), 100 - Math.Min(y, top) / top * 100)));
             BnGraphScale.Text = $"escala 0–{top:0} ms · mediana {fs.MedianMs:0.#} ms";
 
-            var r = new GameSessionRecord(DateTime.Now, game, fs.AvgFps, fs.Low1, fs.Low01, fs.StuttersPerMin, BottleneckAnalyzer.Title(main), _gm != null);
-            BnCompare.Text = GameSessionReport.Compare(_settings.GameSessions, r) ?? "Primeira sessão deste jogo: grave de novo depois de um ajuste para ver o antes/depois.";
+            var (drv, ramMhz) = await Task.Run(GameSessionReport.ReadContext);
+            var r = new GameSessionRecord(DateTime.Now, game, fs.AvgFps, fs.Low1, fs.Low01, fs.StuttersPerMin, BottleneckAnalyzer.Title(main), _gm != null,
+                                          drv, ramMhz);
+            BnCompare.Text = GameSessionReport.Compare(_settings.GameSessions, r, _settings.Changes)
+                             ?? "Primeira sessão deste jogo. Faça um ajuste e grave de novo no mesmo trecho: o app diz se melhorou e o que mudou.";
             _settings.GameSessions.Insert(0, r);
             if (_settings.GameSessions.Count > 30) _settings.GameSessions.RemoveRange(30, _settings.GameSessions.Count - 30);
             _settings.Save();
@@ -970,6 +973,7 @@ public partial class MainWindow : Window
             t.Write(turnOn, _settings);
             _settings.Save();
             t.Refresh();
+            if (t.IsOn == turnOn) LogChange($"{t.Title}: {(turnOn ? "ligado" : "desligado")}");
             t.Status = t.IsOn == turnOn
                 ? (turnOn ? "Aplicado." : "Desligado.") + (t.NeedsRestart ? " Reinicie o PC para valer." : "")
                 : "O Windows não aceitou a mudança (pode exigir administrador).";
@@ -980,6 +984,14 @@ public partial class MainWindow : Window
             t.Status = $"Falhou: {ex.Message}";
         }
         box.IsChecked = t.IsOn; // o binding é só leitura: volta ao estado real
+    }
+
+    /// <summary>Guarda um ajuste aplicado, para a Sessão de jogo dizer o que mudou entre o antes e o depois.</summary>
+    private void LogChange(string text)
+    {
+        _settings.Changes.Add(new ChangeRecord(DateTime.Now, text));
+        if (_settings.Changes.Count > 60) _settings.Changes.RemoveRange(0, _settings.Changes.Count - 60);
+        try { _settings.Save(); } catch { }
     }
 
     // ----- USB e portas COM -----
@@ -1101,6 +1113,7 @@ public partial class MainWindow : Window
         bool restart = _tweaks.Any(t => t.NeedsRestart && _settings.TweakBackup.ContainsKey(t.Id));
         WindowsTweaks.RestoreAll(_tweaks, _settings);
         foreach (var t in _tweaks) { t.Refresh(); t.Status = "Restaurado."; }
+        LogChange("ajustes do Windows de volta ao original");
         if (restart) MessageBox.Show("Alguns ajustes só voltam ao original depois de reiniciar o PC.", "MELHORA OTIMIZA");
     }
 

@@ -8,7 +8,11 @@ public sealed record FrameSummary(int Frames, double Seconds, double AvgFps, dou
 
 /// <summary>Uma sessão salva, para comparar antes/depois.</summary>
 public sealed record GameSessionRecord(DateTime Date, string Game, double AvgFps, double Low1, double Low01,
-                                       double StuttersPerMin, string Limiter, bool GameMode = false);
+                                       double StuttersPerMin, string Limiter, bool GameMode = false,
+                                       string Driver = "", int RamMhz = 0);
+
+/// <summary>Um ajuste que o app aplicou, para dizer na comparação o que mudou entre duas sessões.</summary>
+public sealed record ChangeRecord(DateTime Date, string Text);
 
 public sealed record SessionDiagnosis(string Title, List<string> Findings, List<string> Steps, List<CheckFinding> Bios);
 
@@ -129,16 +133,82 @@ public static class GameSessionReport
         return all.Where(c => c.Ok == false).OrderBy(c => Hit(c) ? 0 : 1).ToList();
     }
 
-    /// <summary>Texto de antes/depois contra a última sessão do mesmo jogo, ou null se não houver.</summary>
-    public static string? Compare(IEnumerable<GameSessionRecord> history, GameSessionRecord now)
+    /// <summary>
+    /// Antes/depois contra a última sessão do mesmo jogo, ou null se não houver: veredito, o que mudou entre as duas
+    /// (ajustes do app, Modo jogo, driver da placa, velocidade da RAM) e os números.
+    /// </summary>
+    public static string? Compare(IEnumerable<GameSessionRecord> history, GameSessionRecord now, IEnumerable<ChangeRecord>? changes = null)
     {
         var prev = history.Where(h => h.Date < now.Date && string.Equals(h.Game, now.Game, StringComparison.OrdinalIgnoreCase))
                           .OrderByDescending(h => h.Date).FirstOrDefault();
         if (prev == null) return null;
-        static string D(string name, double a, double b) => $"{name} {a:0} → {b:0} ({(a > 0 ? (b - a) / a * 100 : 0):+0;-0;0}%)";
-        string mode = prev.GameMode == now.GameMode ? "" : now.GameMode ? " (antes sem, agora com o Modo jogo)" : " (antes com, agora sem o Modo jogo)";
-        return $"Comparado com {prev.Date:dd/MM HH:mm}{mode}: {D("médio", prev.AvgFps, now.AvgFps)} · {D("1% low", prev.Low1, now.Low1)} · " +
+        static double Pct(double a, double b) => a > 0 ? (b - a) / a * 100 : 0;
+        static string D(string name, double a, double b) => $"{name} {a:0} → {b:0} ({Pct(a, b):+0;-0;0}%)";
+
+        var between = new List<string>();
+        if (prev.GameMode != now.GameMode) between.Add(now.GameMode ? "Modo jogo ligado" : "Modo jogo desligado");
+        if (changes != null)
+            between.AddRange(changes.Where(c => c.Date > prev.Date && c.Date <= now.Date).OrderBy(c => c.Date).Select(c => c.Text).Distinct());
+        if (prev.Driver.Length > 0 && now.Driver.Length > 0 && prev.Driver != now.Driver)
+            between.Add($"driver da placa de vídeo {prev.Driver} → {now.Driver}");
+        if (prev.RamMhz > 0 && now.RamMhz > 0 && prev.RamMhz != now.RamMhz)
+            between.Add($"memória RAM {prev.RamMhz} → {now.RamMhz} MHz");
+
+        string verdict = Verdict(prev, now);
+        string what = between.Count > 0
+            ? $"O que mudou desde {prev.Date:dd/MM HH:mm}: {string.Join("; ", between)}."
+            : $"Nenhum ajuste registrado desde {prev.Date:dd/MM HH:mm}: a diferença vem do trecho jogado, de programas abertos ou da variação normal.";
+        if (verdict.StartsWith("PIOROU") && between.Count > 0)
+            what += " Para desfazer um ajuste do app: MELHORA OTIMIZA → Restaurar originais (ou o ponto de restauração).";
+        return $"{verdict}\n{what}\n{D("médio", prev.AvgFps, now.AvgFps)} · {D("1% low", prev.Low1, now.Low1)} · " +
                $"{D("0,1% low", prev.Low01, now.Low01)} · engasgos/min {prev.StuttersPerMin:0.#} → {now.StuttersPerMin:0.#}";
+    }
+
+    /// <summary>Menos de 5% no FPS médio e no 1% low é variação normal entre partidas, não efeito de ajuste.</summary>
+    public static string Verdict(GameSessionRecord prev, GameSessionRecord now)
+    {
+        static double Pct(double a, double b) => a > 0 ? (b - a) / a * 100 : 0;
+        double dAvg = Pct(prev.AvgFps, now.AvgFps), dLow = Pct(prev.Low1, now.Low1);
+        double s0 = prev.StuttersPerMin, s1 = now.StuttersPerMin;
+        bool fewerStutters = s0 - s1 >= 1 && s1 <= s0 * 0.7, moreStutters = s1 - s0 >= 1 && s1 >= s0 * 1.3;
+        bool up = dAvg >= 5 || dLow >= 5 || fewerStutters, down = dAvg <= -5 || dLow <= -5 || moreStutters;
+        return (up, down) switch
+        {
+            (true, false) => "MELHOROU" + (dLow >= 5 ? $": 1% low {dLow:+0}% (o jogo ficou mais estável)" : dAvg >= 5 ? $": FPS médio {dAvg:+0}%" : ": menos engasgos"),
+            (false, true) => "PIOROU" + (dLow <= -5 ? $": 1% low {dLow:0}%" : dAvg <= -5 ? $": FPS médio {dAvg:0}%" : ": mais engasgos"),
+            (true, true) => "RESULTADO MISTO: uma parte melhorou e outra piorou. Grave de novo no mesmo trecho para confirmar.",
+            _ => "SEM DIFERENÇA REAL: menos de 5%, dentro da variação normal entre partidas.",
+        };
+    }
+
+    /// <summary>Driver da placa de vídeo dedicada (NVIDIA/AMD primeiro) e menor velocidade da RAM, para notar mudanças feitas fora do app.</summary>
+    public static (string Driver, int RamMhz) ReadContext()
+    {
+        string driver = "";
+        try
+        {
+            using var s = new System.Management.ManagementObjectSearcher("SELECT Name, DriverVersion, AdapterCompatibility FROM Win32_VideoController");
+            var gpus = s.Get().Cast<System.Management.ManagementObject>()
+                        .Select(o => (Vendor: (o["AdapterCompatibility"]?.ToString() ?? "") + " " + o["Name"], Ver: o["DriverVersion"]?.ToString() ?? ""))
+                        .Where(g => g.Ver.Length > 0 && !g.Vendor.Contains("Microsoft", StringComparison.OrdinalIgnoreCase)).ToList();
+            var pick = gpus.FirstOrDefault(g => Regex.IsMatch(g.Vendor, "NVIDIA|AMD|Advanced Micro|Radeon", RegexOptions.IgnoreCase));
+            if (pick.Ver == null) pick = gpus.FirstOrDefault();
+            if (pick.Ver != null) driver = FriendlyDriver(pick.Vendor, pick.Ver);
+        }
+        catch { }
+        int ram = 0;
+        try { ram = RamCheck.Modules().Select(m => m.Mhz).Where(m => m > 0).DefaultIfEmpty(0).Min(); } catch { }
+        return (driver, ram);
+    }
+
+    /// <summary>NVIDIA: o Windows mostra 32.0.15.6614, o painel da NVIDIA mostra 566.14. Os outros ficam como o Windows mostra.</summary>
+    public static string FriendlyDriver(string vendor, string version)
+    {
+        if (!vendor.Contains("NVIDIA", StringComparison.OrdinalIgnoreCase)) return version;
+        var p = version.Split('.');
+        if (p.Length != 4) return version;
+        string digits = p[2] + p[3].PadLeft(4, '0');
+        return digits.Length >= 5 && digits[^5..].All(char.IsDigit) ? $"{digits[^5..^2]}.{digits[^2..]}" : version;
     }
 
     /// <summary>Até n pontos para o gráfico: o maior frametime de cada faixa, para os picos (engasgos) não sumirem.</summary>
