@@ -82,16 +82,14 @@ public sealed unsafe class CorsairSdk : IDisposable
     public string? LoadDll()
     {
         if (DllLoaded) return null;
-        var dirs = new List<string> { AppContext.BaseDirectory, Path.Combine(AppContext.BaseDirectory, "x64"), AppSettings.Folder };
-        var names = new[] { DllFile, "iCUESDK.dll" };
-        foreach (var d in dirs)
-            foreach (var n in names)
-            {
-                string p = Path.Combine(d, n);
-                if (File.Exists(p) && NativeLibrary.TryLoad(p, out _lib)) { LoadedFrom = p; goto loaded; }
-            }
-        if (NativeLibrary.TryLoad(DllFile, out _lib)) { LoadedFrom = DllFile; goto loaded; }
-        return $"Não encontrei o {DllFile}. Use o botão BAIXAR O SDK DA CORSAIR (ou copie a DLL para a pasta do MelhoraAi.exe ou para {AppSettings.Folder}).";
+        // Só da pasta que apenas administrador altera: o app roda como administrador, e uma DLL plantada na pasta do .exe
+        // (ex.: Downloads) ou em %AppData% rodaria com esse poder.
+        foreach (var n in new[] { DllFile, "iCUESDK.dll" })
+        {
+            string p = Path.Combine(AutoStart.SecureDir, n);
+            if (File.Exists(p) && NativeLibrary.TryLoad(p, out _lib)) { LoadedFrom = p; goto loaded; }
+        }
+        return $"Não encontrei o {DllFile}. Use o botão BAIXAR O SDK DA CORSAIR (ou copie a DLL para {AutoStart.SecureDir}).";
 
     loaded:
         try

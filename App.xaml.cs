@@ -2,6 +2,10 @@ using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows;
 
+// O app roda como administrador: DLLs do Windows e da NVIDIA (nvml.dll) só da System32, nunca da pasta do .exe
+// (na pasta Downloads, um arquivo com o mesmo nome baixado por engano seria carregado como administrador).
+[assembly: DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+
 namespace ResetExplode;
 
 public partial class App : Application

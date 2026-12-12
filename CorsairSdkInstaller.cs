@@ -17,7 +17,7 @@ public static class CorsairSdkInstaller
     private const string Repo = "CorsairOfficial/cue-sdk";
     private const string DllName = "iCUESDK.x64_2019.dll";
 
-    public static string TargetPath => Path.Combine(AppSettings.Folder, DllName);
+    public static string TargetPath => Path.Combine(AutoStart.SecureDir, DllName); // pasta que só administrador altera
 
     private static readonly HttpClient Http = CreateClient();
 
@@ -84,7 +84,7 @@ public static class CorsairSdkInstaller
 
                 progress("Verificando a assinatura digital…");
                 string verdict = Verify(extracted);
-                Directory.CreateDirectory(AppSettings.Folder);
+                Directory.CreateDirectory(AutoStart.SecureDir);
                 File.Copy(extracted, TargetPath, true);
                 return $"SDK {tag} instalado em {TargetPath}. {verdict}";
             }

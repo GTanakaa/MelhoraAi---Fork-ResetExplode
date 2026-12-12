@@ -58,9 +58,9 @@ public partial class MainWindow
         // Desligar ou sair da conta do Windows: fecha de verdade (senão o Closing cancelado seguraria o desligamento)
         Application.Current.SessionEnding += (_, _) => _exiting = true;
 
-        // O app mudou de pasta: a tarefa de iniciar com o Windows passa a abrir o .exe novo
+        // Tarefa criada por versão antiga (apontando para o .exe fora de Arquivos de Programas): passa para a cópia protegida
         string? exe = Environment.ProcessPath;
-        if (exe != null) _ = Task.Run(() => { if (AutoStart.PointsElsewhere(exe)) AutoStart.Enable(exe, WindowsIdentity.GetCurrent().Name); });
+        if (exe != null) _ = Task.Run(() => { try { AutoStart.MigrateIfNeeded(exe, WindowsIdentity.GetCurrent().Name); } catch { } });
     }
 
     /// <summary>Aberto pelo Windows (--tray): cria a janela sem mostrar. Sensores e hardware só carregam quando ela for aberta.</summary>
@@ -125,11 +125,12 @@ public partial class MainWindow
         bool on = AutoStart.IsEnabled();
         string user = WindowsIdentity.GetCurrent().Name;
         string? err;
-        try { err = await Task.Run(() => on ? AutoStart.Disable() : AutoStart.Enable(exe, user)); }
+        try { err = await Task.Run(() => on ? AutoStart.Disable() : AutoStart.EnableSecure(exe, user)); }
         catch (Exception ex) { err = ex.Message; }
         _toast ??= new ToastWindow();
         if (err != null) _toast.Notify("Iniciar com o Windows", "Não deu certo: " + err, "");
-        else _toast.Notify("Iniciar com o Windows", on ? "Desligado." : "Ligado: o Melhora Aí abre escondido perto do relógio 30 s depois de você entrar no Windows.", "");
+        else _toast.Notify("Iniciar com o Windows", on ? "Desligado." : "Ligado: o Melhora Aí abre escondido perto do relógio 30 s depois de você entrar no Windows " +
+                           $"(uma cópia protegida fica em {AutoStart.SecureDir}).", "");
     }
 
     private void ExitApp()

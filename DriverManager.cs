@@ -77,7 +77,8 @@ public static class DriverManager
         return c;
     }
 
-    public static string DownloadFolder => Path.Combine(Path.GetTempPath(), "ResetExplode", "drivers");
+    /// <summary>Pasta que só administrador altera: entre conferir a assinatura e abrir o instalador, ninguém consegue trocá-lo.</summary>
+    public static string DownloadFolder => Path.Combine(AutoStart.SecureDir, "drivers");
 
     // ------------------------------------------------------------------ WMI
 
@@ -290,6 +291,7 @@ public static class DriverManager
     public static async Task<string> DownloadAndLaunchAsync(GpuDriverStatus g, Action<string, double> progress, CancellationToken ct)
     {
         Directory.CreateDirectory(DownloadFolder);
+        foreach (var old in Directory.GetFiles(DownloadFolder)) try { File.Delete(old); } catch { } // só o instalador mais recente fica
         string file = Path.Combine(DownloadFolder, Path.GetFileName(new Uri(g.DownloadUrl).AbsolutePath));
         progress("Baixando o driver…", 0);
         using var dreq = new HttpRequestMessage(HttpMethod.Get, g.DownloadUrl);

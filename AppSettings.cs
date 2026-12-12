@@ -118,20 +118,45 @@ public sealed class AppSettings
         }
     }
 
-    public static AppSettings Load()
+    private static readonly object SaveLock = new();
+
+    /// <summary>
+    /// Lê as configurações. Se o arquivo estiver quebrado (ex.: o PC desligou no meio de uma gravação antiga), guarda uma cópia
+    /// dele em settings.bad.json e usa a versão anterior (settings.json.bak), para não perder os backups de "Restaurar".
+    /// </summary>
+    public static AppSettings Load() => Load(FilePath);
+
+    internal static AppSettings Load(string path)
     {
-        try
-        {
-            if (File.Exists(FilePath))
-                return JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(FilePath)) ?? new AppSettings();
-        }
-        catch { }
-        return new AppSettings();
+        string bak = path + ".bak";
+        if (TryRead(path) is { } s) return s;
+        if (File.Exists(path))
+            try { File.Copy(path, Path.ChangeExtension(path, ".bad.json"), true); } catch { }
+        return TryRead(bak) ?? new AppSettings();
     }
 
-    public void Save()
+    private static AppSettings? TryRead(string path)
     {
-        Directory.CreateDirectory(Folder);
-        File.WriteAllText(FilePath, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
+        try { return File.Exists(path) ? JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(path)) : null; }
+        catch { return null; }
+    }
+
+    /// <summary>Grava num arquivo temporário e só então troca pelo atual: uma queda no meio nunca deixa settings.json pela metade.</summary>
+    public void Save() => Save(FilePath);
+
+    internal void Save(string path)
+    {
+        lock (SaveLock)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            string tmp = path + ".tmp";
+            using (var fs = new FileStream(tmp, FileMode.Create, FileAccess.Write, FileShare.None))
+            {
+                JsonSerializer.Serialize(fs, this, new JsonSerializerOptions { WriteIndented = true });
+                fs.Flush(flushToDisk: true);
+            }
+            if (File.Exists(path)) File.Replace(tmp, path, path + ".bak", ignoreMetadataErrors: true);
+            else File.Move(tmp, path);
+        }
     }
 }

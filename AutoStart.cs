@@ -14,13 +14,49 @@ public static class AutoStart
     private const string TaskName = "MelhoraAi";
     private static string TaskFile => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "Tasks", TaskName);
 
+    /// <summary>
+    /// Pasta que só administrador altera. A tarefa abre o app como administrador sem perguntar: se abrisse o .exe na pasta
+    /// Downloads, qualquer programa comum poderia trocá-lo e ganhar acesso de administrador em todo login.
+    /// </summary>
+    public static string SecureDir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "MelhoraAi");
+    public static string SecureExe => Path.Combine(SecureDir, "MelhoraAi.exe");
+
     public static bool IsEnabled() => File.Exists(TaskFile);
 
-    /// <summary>A tarefa existe mas abre outro .exe (o app foi movido de pasta).</summary>
+    /// <summary>A tarefa existe mas abre outro .exe (versões antigas apontavam para onde o app estivesse).</summary>
     public static bool PointsElsewhere(string exe)
     {
         try { return IsEnabled() && !File.ReadAllText(TaskFile).Contains(SecurityElement.Escape(exe), StringComparison.OrdinalIgnoreCase); }
         catch { return false; }
+    }
+
+    public static bool IsSecureCopy(string exe) =>
+        string.Equals(Path.GetFullPath(exe), Path.GetFullPath(SecureExe), StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Copia o .exe em uso para a pasta protegida (a não ser que já seja ele) e devolve o caminho da cópia.</summary>
+    public static string InstallSecureCopy(string exe, string? secureExe = null)
+    {
+        secureExe ??= SecureExe;
+        if (string.Equals(Path.GetFullPath(exe), Path.GetFullPath(secureExe), StringComparison.OrdinalIgnoreCase)) return secureExe;
+        Directory.CreateDirectory(Path.GetDirectoryName(secureExe)!);
+        string tmp = secureExe + ".copy";
+        File.Copy(exe, tmp, true);
+        File.Move(tmp, secureExe, true);
+        return secureExe;
+    }
+
+    /// <summary>Liga: copia o app para Arquivos de Programas e cria a tarefa apontando para a cópia.</summary>
+    public static string? EnableSecure(string exe, string user)
+    {
+        try { return Enable(InstallSecureCopy(exe), user); }
+        catch (Exception ex) { return "não foi possível copiar o app para " + SecureDir + ": " + ex.Message; }
+    }
+
+    /// <summary>Versões antigas criavam a tarefa apontando para o .exe onde ele estivesse: passa para a cópia protegida.</summary>
+    public static void MigrateIfNeeded(string exe, string user)
+    {
+        if (!IsEnabled() || (File.Exists(SecureExe) && !PointsElsewhere(SecureExe))) return;
+        EnableSecure(exe, user);
     }
 
     public static string BuildXml(string exe, string user, string runLevel = "HighestAvailable") => $"""
@@ -43,9 +79,11 @@ public static class AutoStart
     /// <summary>Cria (ou recria) a tarefa. Devolve null se deu certo, ou a mensagem de erro.</summary>
     public static string? Enable(string exe, string user, string taskName = TaskName, string runLevel = "HighestAvailable")
     {
-        string xml = Path.Combine(Path.GetTempPath(), $"melhoraai-task-{Guid.NewGuid():N}.xml");
+        // Na pasta protegida, não no %TEMP%: lá um programa comum poderia trocar o XML antes do schtasks ler
+        string xml = Path.Combine(SecureDir, $"task-{Guid.NewGuid():N}.xml");
         try
         {
+            Directory.CreateDirectory(SecureDir);
             File.WriteAllText(xml, BuildXml(exe, user, runLevel), Encoding.Unicode);
             return SchTasks($"/Create /TN \"{taskName}\" /XML \"{xml}\" /F");
         }
@@ -53,7 +91,14 @@ public static class AutoStart
         finally { try { File.Delete(xml); } catch { } }
     }
 
-    public static string? Disable(string taskName = TaskName) => SchTasks($"/Delete /TN \"{taskName}\" /F");
+    public static string? Disable(string taskName = TaskName)
+    {
+        string? err = SchTasks($"/Delete /TN \"{taskName}\" /F");
+        // a cópia protegida só servia à tarefa (se for ela que está aberta, fica: o Windows não deixa apagar um .exe em uso)
+        if (err == null && Environment.ProcessPath is string me && !IsSecureCopy(me))
+            try { File.Delete(SecureExe); } catch { }
+        return err;
+    }
 
     private static string? SchTasks(string args)
     {

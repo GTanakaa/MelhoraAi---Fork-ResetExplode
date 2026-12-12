@@ -10,12 +10,15 @@
 **Em segundo plano**
 - **Ícone perto do relógio:** fechar no X esconde o app; escondido ele fica leve (sem ler sensores nem medir FPS).
   Menu com Modo jogo, Alertas, Iniciar com o Windows e Sair.
-- **Iniciar com o Windows:** abre escondido 30 s depois de entrar no Windows.
+- **Iniciar com o Windows:** abre escondido 30 s depois de entrar no Windows. Usa uma cópia do app em
+  C:\Program Files\MelhoraAi, pasta que só administrador altera (o app roda como administrador sem perguntar no login).
 - **Alertas:** temperatura alta durante uso pesado, quedas e reinícios novos, erros de hardware e disco com sinais de falha,
   pela notificação do Windows (clicar abre a página certa).
 - **Atualização em um clique:** o app confere esta página de downloads uma vez por dia; quando há versão nova, um clique no
   aviso baixa o .exe novo, confere o SHA-256 publicado aqui e reabre o app já atualizado. Para procurar na hora, clique
   na versão no rodapé do menu ou em "Procurar atualização" no ícone perto do relógio.
+- **Segurança:** configurações gravadas sem risco de corromper (com cópia anterior para recuperar); o SDK da Corsair e os
+  instaladores de driver ficam em C:\Program Files\MelhoraAi; DLLs do Windows e da NVIDIA só são carregadas da System32.
 - **Tempo de inicialização (Inicialização):** quanto o Windows leva para ligar (até a área de trabalho e até ficar livre) e
   quais programas, serviços e drivers ele registrou demorando mais que o normal; os programas aparecem marcados na lista.
 - **Histórico de temperatura (Painel):** gráfico de 24 h, 7 ou 30 dias do processador e da placa de vídeo, picos, tempo
