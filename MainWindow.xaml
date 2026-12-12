@@ -493,6 +493,47 @@
                             </StackPanel>
                         </Border>
 
+                        <!-- Histórico de temperatura -->
+                        <Border Style="{StaticResource CardBorder}" Padding="24,20" Margin="0,0,0,16">
+                            <StackPanel>
+                                <Grid Margin="0,0,0,8">
+                                    <StackPanel>
+                                        <TextBlock Text="HISTÓRICO DE TEMPERATURA" Style="{StaticResource Label}"/>
+                                        <TextBlock Foreground="{DynamicResource Faint}" FontSize="11" TextWrapping="Wrap" Margin="0,2,300,0"
+                                                   Text="Gravado com o app aberto e durante jogos com ele perto do relógio. Fica só neste PC (30 dias)."/>
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+                                        <Button x:Name="TempRange1" Tag="1" Style="{StaticResource OutlineButton}" Content="24 H" Padding="10,4" FontSize="11" Margin="0,0,6,0" Click="TempRange_Click"/>
+                                        <Button x:Name="TempRange7" Tag="7" Style="{StaticResource OutlineButton}" Content="7 DIAS" Padding="10,4" FontSize="11" Margin="0,0,6,0" Click="TempRange_Click"/>
+                                        <Button x:Name="TempRange30" Tag="30" Style="{StaticResource OutlineButton}" Content="30 DIAS" Padding="10,4" FontSize="11" Click="TempRange_Click"/>
+                                    </StackPanel>
+                                </Grid>
+                                <Grid>
+                                    <StackPanel Orientation="Horizontal">
+                                        <Border Width="14" Height="2" Background="{DynamicResource Fg}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                        <TextBlock Text="PLACA DE VÍDEO" Foreground="{DynamicResource Faint}" FontSize="10.5" FontWeight="Bold" Margin="0,0,16,0"/>
+                                        <Border Width="14" Height="2" Background="{DynamicResource Muted}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                        <TextBlock Text="PROCESSADOR" Foreground="{DynamicResource Faint}" FontSize="10.5" FontWeight="Bold"/>
+                                    </StackPanel>
+                                    <TextBlock x:Name="TempScale" Foreground="{DynamicResource Faint}" FontSize="10.5" HorizontalAlignment="Right"/>
+                                </Grid>
+                                <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Height="120" Margin="0,4,0,12">
+                                    <Viewbox Stretch="Fill">
+                                        <Canvas Width="600" Height="100">
+                                            <Path x:Name="TempCpuLine" Stroke="{DynamicResource Muted}" StrokeThickness="1"/>
+                                            <Path x:Name="TempGpuLine" Stroke="{DynamicResource Fg}" StrokeThickness="1.2"/>
+                                        </Canvas>
+                                    </Viewbox>
+                                </Border>
+                                <ItemsControl x:Name="TempSummary">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate><TextBlock Text="{Binding}" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,1"/></DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock x:Name="TempTrend" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,8,0,0"/>
+                            </StackPanel>
+                        </Border>
+
                         <!-- Linha 3: anéis de memória, eventos e saúde -->
                         <Grid>
                             <Grid.ColumnDefinitions>

@@ -74,6 +74,7 @@ public partial class MainWindow
             {
                 if (!_hwLoaded) await EnsureHardwareLoadedAsync();
                 else if (!IsVisible && !NeedsLive) _monitor.Refresh(); // escondido, o timer de 1 s não lê os sensores
+                if (!IsVisible && !NeedsLive) RecordTemp(); // com a janela aberta quem grava é o timer de 1 s
                 var now = DateTime.Now;
                 Add(_alerts.Temp("cpu", "Processador", _monitor.CpuTemperature, AlertRules.CpuLimit, now,
                     "Acima disso ele reduz o clock e o desempenho cai. Confira poeira, ventoinhas do gabinete e a pasta térmica.", "NavSensors"));

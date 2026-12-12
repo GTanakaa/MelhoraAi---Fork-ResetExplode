@@ -84,6 +84,7 @@ public partial class MainWindow
         Show();
         if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
         Activate();
+        if (PageDash.IsVisible) _ = ShowTempHistoryAsync(); // inclui o que foi gravado com a janela escondida
     }
 
     private void HideToTray()

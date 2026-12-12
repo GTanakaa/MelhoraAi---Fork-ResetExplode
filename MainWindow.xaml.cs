@@ -98,6 +98,7 @@ public partial class MainWindow : Window
         RefreshDrives();
         TitlePage.Text = "Visão geral";
         UpdateDashboard();
+        Loaded += (_, _) => _ = ShowTempHistoryAsync(); // só quando a janela aparece (iniciado perto do relógio, nada a ler)
 
         // A janela aparece já; as coletas pesadas (WMI, sensores, GPU) rodam em paralelo fora da thread da janela.
         Loaded += async (_, _) => await EnsureHardwareLoadedAsync();
@@ -115,6 +116,7 @@ public partial class MainWindow : Window
             UpdateGpuLive();
             UpdateCpuSensorWarning();
             CollectDashSample();
+            RecordTemp();
             UpdateBottleneck();
             if (PageBench.IsVisible) UpdateBenchLive();
             if (PageOptimize.IsVisible) UpdateRamStatus();
@@ -134,6 +136,7 @@ public partial class MainWindow : Window
         Closed += (_, _) =>
         {
             _timer.Stop(); _overlayTimer?.Stop();
+            _tempHist.Flush();
             _stress.Stop(); _burn.Stop(); _benchCts?.Cancel();
             _overlay?.Close();
             _toast?.Close();
@@ -276,7 +279,7 @@ public partial class MainWindow : Window
         // Algumas páginas carregam dados só quando abertas.
         switch (page)
         {
-            case "PageDash": UpdateDashboard(); break;
+            case "PageDash": UpdateDashboard(); _ = ShowTempHistoryAsync(); break;
             case "PageDisks": RefreshDiskHealth(); break;
             case "PageEnergy": RefreshEnergy(); break;
             case "PageOc": UpdateOcGpuState(); UpdateRecentErrors(); break;
