@@ -30,7 +30,7 @@ public partial class MainWindow
         _nextDiskCheck = DateTime.Now.AddMinutes(3);
         _alertTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(15) };
         _alertTimer.Tick += async (_, _) => await AlertTickAsync();
-        if (_settings.AlertsEnabled) _alertTimer.Start();
+        if (_settings.AlertsEnabled || _settings.MaintenanceEnabled) _alertTimer.Start();
         _tray!.BalloonTipClicked += (_, _) =>
         {
             ShowFromTray();
@@ -42,8 +42,20 @@ public partial class MainWindow
     private void SetAlerts(bool on)
     {
         _settings.AlertsEnabled = on;
+        SyncAlertTimer();
+    }
+
+    private void SetMaintenance(bool on)
+    {
+        _settings.MaintenanceEnabled = on;
+        SyncAlertTimer();
+    }
+
+    /// <summary>O mesmo timer leve serve aos alertas e à manutenção mensal: para só quando os dois estão desligados.</summary>
+    private void SyncAlertTimer()
+    {
         try { _settings.Save(); } catch { }
-        if (on) _alertTimer?.Start(); else _alertTimer?.Stop();
+        if (_settings.AlertsEnabled || _settings.MaintenanceEnabled) _alertTimer?.Start(); else _alertTimer?.Stop();
     }
 
     /// <summary>Uso total da CPU (%) desde a chamada anterior. Custa uma chamada ao Windows, sem sensores.</summary>
@@ -70,6 +82,9 @@ public partial class MainWindow
             double cpu = CpuBusy();
             // Testes e benchmarks do próprio app esquentam de propósito: lá a temperatura já aparece na tela
             bool heavy = (IsVisible || _gm != null || Fullscreen() || cpu >= 50) && !TestRunning && !BenchRunning;
+            // manutenção: só com o PC tranquilo (nada de tela cheia, jogo, teste ou CPU alta)
+            Add(await MaintenanceTickAsync(_gm != null || Fullscreen() || cpu >= 50 || TestRunning || BenchRunning));
+            if (!_settings.AlertsEnabled) { if (found.Count > 0) ShowAlert(found); return; } // alertas desligados: só a manutenção
             if (heavy)
             {
                 if (!_hwLoaded) await EnsureHardwareLoadedAsync();

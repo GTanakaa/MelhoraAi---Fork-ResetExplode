@@ -69,6 +69,9 @@ public sealed class AppSettings
     public bool TrayHintShown { get; set; }
     // Alertas em segundo plano
     public bool AlertsEnabled { get; set; } = true;
+    /// <summary>Manutenção mensal: avisa uma vez por mês o que há para limpar e drivers novos (só avisa, não faz nada sozinha).</summary>
+    public bool MaintenanceEnabled { get; set; } = true;
+    public DateTime? MaintenanceCheckedAt { get; set; }
     /// <summary>Criar ponto de restauração antes de aplicar ajustes do Windows. Opcional, desligado por padrão.</summary>
     public bool RestoreBeforeTweaks { get; set; }
     /// <summary>Até quando o registro de eventos já foi conferido (quedas e erros de hardware novos são os depois disso).</summary>

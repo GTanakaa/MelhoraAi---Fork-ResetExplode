@@ -21,7 +21,9 @@
 
 **Em segundo plano**
 - **Ícone perto do relógio:** fechar no X esconde o app; escondido ele fica leve (sem ler sensores nem medir FPS).
-  Menu com Modo jogo, Alertas, Iniciar com o Windows e Sair.
+  Menu com Modo jogo, Alertas, Manutenção mensal, Iniciar com o Windows e Sair.
+- **Manutenção mensal:** uma vez por mês, com o PC tranquilo, confere o que há para limpar, driver de vídeo NVIDIA novo e
+  chipset AMD novo, e avisa numa notificação só. Não faz nada sozinha; desliga no menu do ícone.
 - **Iniciar com o Windows:** abre escondido 30 s depois de entrar no Windows. Usa uma cópia do app em
   C:\Program Files\MelhoraAi, pasta que só administrador altera (o app roda como administrador sem perguntar no login).
 - **Alertas:** temperatura alta durante uso pesado, quedas e reinícios novos, erros de hardware e disco com sinais de falha,

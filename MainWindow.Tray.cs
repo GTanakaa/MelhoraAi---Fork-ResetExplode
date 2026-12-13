@@ -35,15 +35,16 @@ public partial class MainWindow
             await SetAutoGameModeAsync(GmChk.IsChecked == true);
         });
         var alerts = new Forms.ToolStripMenuItem("Alertas (temperatura, quedas, disco)", null, (_, _) => SetAlerts(!_settings.AlertsEnabled));
+        var maint = new Forms.ToolStripMenuItem("Manutenção mensal (só avisa)", null, (_, _) => SetMaintenance(!_settings.MaintenanceEnabled));
         var boot = new Forms.ToolStripMenuItem("Iniciar com o Windows", null, async (_, _) => await ToggleAutoStartAsync());
         var update = new Forms.ToolStripMenuItem("Procurar atualização", null, async (_, _) =>
         {
             ShowFromTray(); // as perguntas e respostas aparecem na janela
             if (_update != null) await AskUpdateAsync(); else await CheckUpdateAsync(manual: true);
         });
-        menu.Items.AddRange(new Forms.ToolStripItem[] { open, new Forms.ToolStripSeparator(), gm, alerts, boot, update, new Forms.ToolStripSeparator() });
+        menu.Items.AddRange(new Forms.ToolStripItem[] { open, new Forms.ToolStripSeparator(), gm, alerts, maint, boot, update, new Forms.ToolStripSeparator() });
         menu.Items.Add("Sair", null, (_, _) => ExitApp());
-        menu.Opening += (_, _) => { gm.Checked = _settings.AutoGameMode; alerts.Checked = _settings.AlertsEnabled; boot.Checked = AutoStart.IsEnabled(); };
+        menu.Opening += (_, _) => { gm.Checked = _settings.AutoGameMode; alerts.Checked = _settings.AlertsEnabled; maint.Checked = _settings.MaintenanceEnabled; boot.Checked = AutoStart.IsEnabled(); };
 
         using (var s = Application.GetResourceStream(new Uri("pack://application:,,,/Assets/app.ico")).Stream)
             _tray = new Forms.NotifyIcon { Icon = new System.Drawing.Icon(s, Forms.SystemInformation.SmallIconSize), Text = "Melhora Aí", ContextMenuStrip = menu, Visible = true };
