@@ -120,17 +120,6 @@ public static class DriverManager
         return list.OrderBy(r => r.Class).ThenBy(r => r.Device).ToList();
     }
 
-    /// <summary>"31.0.15.4601" (NVIDIA) vira "546.01".</summary>
-    public static string NvidiaFriendly(string wmiVersion)
-    {
-        var p = wmiVersion.Split('.');
-        if (p.Length != 4) return wmiVersion;
-        string digits = p[2] + p[3];
-        if (digits.Length < 5) return wmiVersion;
-        digits = digits[^5..];
-        return digits[..3] + "." + digits[3..];
-    }
-
     // ------------------------------------------------------------------ GPU
 
     public static List<GpuDriverStatus> ReadGpus()
@@ -148,7 +137,7 @@ public static class DriverManager
                 var g = new GpuDriverStatus { GpuName = name };
                 if (maker.Contains("NVIDIA", StringComparison.OrdinalIgnoreCase))
                 {
-                    g.Vendor = "NVIDIA"; g.Installed = NvidiaFriendly(ver);
+                    g.Vendor = "NVIDIA"; g.Installed = GameSessionReport.FriendlyDriver("NVIDIA", ver);
                     g.OfficialPage = "https://www.nvidia.com/Download/index.aspx";
                 }
                 else if (maker.Contains("AMD", StringComparison.OrdinalIgnoreCase) || maker.Contains("Radeon", StringComparison.OrdinalIgnoreCase) || maker.Contains("Advanced Micro", StringComparison.OrdinalIgnoreCase))

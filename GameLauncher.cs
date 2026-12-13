@@ -11,7 +11,7 @@ namespace ResetExplode;
 /// </summary>
 public static class GameLauncher
 {
-    private const string HighPerformance = "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c";
+    internal const string HighPerformance = "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c";
 
     // ---------------- Argumentos de gráficos ----------------
 
@@ -103,13 +103,13 @@ public static class GameLauncher
         return o;
     }
 
-    private static string? ActiveScheme()
+    internal static string? ActiveScheme()
     {
         var m = Regex.Match(PowerCfg("/getactivescheme"), @"[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}");
         return m.Success ? m.Value : null;
     }
 
-    /// <summary>Ativa o Alto desempenho. Devolve o plano anterior para restaurar, ou null se já estava nele (nada a desfazer).</summary>
+    /// <summary>Ativa o Alto desempenho (alguns PCs vêm sem o plano listado: duplicar o modelo padrão o recria com o mesmo GUID). Devolve o plano anterior para restaurar, ou null se já estava nele (nada a desfazer).</summary>
     internal static string? EnterHighPerf()
     {
         string? old = ActiveScheme();

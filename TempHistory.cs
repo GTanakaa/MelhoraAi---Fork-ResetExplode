@@ -14,6 +14,8 @@ public sealed class TempHistory
 {
     public static readonly TimeSpan Keep = TimeSpan.FromDays(30);
     private readonly string _path;
+    // Load roda fora da tela e pode regravar o arquivo: sem isto, um minuto gravado no meio da regravação se perderia
+    private readonly object _file = new();
     private DateTime _minute = DateTime.MinValue;
     private float? _cpuT, _gpuT, _hotT;
     private double _cpuL, _gpuL;
@@ -40,7 +42,7 @@ public sealed class TempHistory
         if (_minute == DateTime.MinValue || (_cpuT == null && _gpuT == null)) { Reset(); return; }
         var m = new TempMinute(_minute, _cpuT, _gpuT, _hotT, _nCpuL > 0 ? (float)(_cpuL / _nCpuL) : null, _nGpuL > 0 ? (float)(_gpuL / _nGpuL) : null);
         Reset();
-        try { File.AppendAllText(_path, Format(m) + "\n"); } catch { } // disco cheio ou arquivo em uso: perde só este minuto
+        lock (_file) try { File.AppendAllText(_path, Format(m) + "\n"); } catch { } // disco cheio ou arquivo em uso: perde só este minuto
     }
 
     private void Reset() { _cpuT = _gpuT = _hotT = null; _cpuL = _gpuL = 0; _nCpuL = _nGpuL = 0; }
@@ -61,6 +63,11 @@ public sealed class TempHistory
 
     /// <summary>Lê o arquivo; se houver linhas com mais de 30 dias, regrava sem elas.</summary>
     public List<TempMinute> Load(DateTime now)
+    {
+        lock (_file) return LoadLocked(now);
+    }
+
+    private List<TempMinute> LoadLocked(DateTime now)
     {
         if (!File.Exists(_path)) return new();
         var lines = File.ReadAllLines(_path);
