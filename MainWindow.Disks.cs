@@ -39,6 +39,66 @@ public partial class MainWindow
             _diskHealthBusy = false;
             BtnDiskRefresh.IsEnabled = true;
         }
+        await RefreshDiskOptAsync();
+    }
+
+    // ---------------- otimização (TRIM) ----------------
+
+    private bool _diskOptBusy;
+    private List<OptVolume> _optVols = new();
+
+    private async Task RefreshDiskOptAsync()
+    {
+        if (_diskOptBusy) return;
+        try
+        {
+            var (vols, trim, task) = await Task.Run(DiskOptimize.Read);
+            _optVols = vols;
+            var list = DiskOptimize.Findings(vols, trim, task, DateTime.Now);
+            DiskOptList.ItemsSource = list;
+            int warn = list.Count(x => x.Ok == false);
+            DiskOptSummary.Text = "OTIMIZAÇÃO DOS DISCOS (TRIM)" + (warn > 0 ? $" · {warn} PONTO(S) DE ATENÇÃO" : " · EM DIA");
+        }
+        catch (Exception ex) { DiskOptStatus.Text = "Não foi possível ler: " + ex.Message; }
+    }
+
+    private async void DiskOpt_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { Tag: CheckFinding { Fix: string fix } } btn || _diskOptBusy) return;
+        string? done = null;
+        _diskOptBusy = true;
+        btn.IsEnabled = false;
+        try
+        {
+            if (fix == "trim")
+            {
+                if (MessageBox.Show("Ligar o TRIM do Windows (o padrão do sistema)?\n\nÉ seguro em qualquer SSD e não faz nada em HD.",
+                                    "TRIM", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+                DiskOptStatus.Text = "Ligando o TRIM…";
+                await Task.Run(DiskOptimize.EnableTrim);
+                LogChange("TRIM ligado");
+                done = "TRIM ligado.";
+            }
+            else if (fix == "task")
+            {
+                await Task.Run(DiskOptimize.EnableTask);
+                LogChange("otimização semanal dos discos ligada");
+                done = "Otimização semanal do Windows ligada.";
+            }
+            else if (fix.StartsWith("opt:") && _optVols.FirstOrDefault(v => v.Letter == fix[4..]) is { Media: "SSD" or "HDD" } v)
+            {
+                bool ssd = v.Media == "SSD";
+                if (!ssd && MessageBox.Show($"Desfragmentar o HD {v.Letter}:?\n\nPode levar de minutos a mais de uma hora. Dá para usar o PC, mas ele fica mais lento até terminar.",
+                                            "Otimizar HD", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+                DiskOptStatus.Text = ssd ? $"Fazendo o TRIM em {v.Letter}: (alguns segundos)…" : $"Desfragmentando {v.Letter}:… pode demorar.";
+                await Task.Run(() => DiskOptimize.Optimize(v.Letter, ssd));
+                LogChange(ssd ? $"TRIM feito em {v.Letter}:" : $"HD {v.Letter}: desfragmentado");
+                done = ssd ? $"Pronto: TRIM feito em {v.Letter}:." : $"Pronto: {v.Letter}: desfragmentado.";
+            }
+        }
+        catch (Exception ex) { DiskOptStatus.Text = "Não foi possível: " + ex.Message; }
+        finally { _diskOptBusy = false; btn.IsEnabled = true; }
+        if (done != null) { await RefreshDiskOptAsync(); DiskOptStatus.Text = done; }
     }
 
     private void BtnDiskRefresh_Click(object sender, RoutedEventArgs e) => RefreshDiskHealth();

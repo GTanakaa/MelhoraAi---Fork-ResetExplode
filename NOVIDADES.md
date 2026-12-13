@@ -19,6 +19,10 @@
 - **Driver de chipset:** nos Ryzen, compara o AMD Chipset Software instalado com o do site da AMD e baixa o novo
   (assinatura da AMD conferida, ponto de restauração). Na Intel, explica e abre o assistente oficial.
 
+**Discos**
+- **Otimização dos discos (TRIM):** mostra se o TRIM está ligado e quando o Windows otimizou cada disco pela última vez.
+  No SSD o botão faz só o TRIM (seguro em qualquer SSD, não desfragmenta); no HD, desfragmenta. USB, RAID e virtuais ficam de fora.
+
 **Checkup**
 - **Escolher os Hz do monitor:** quando um monitor está abaixo da taxa máxima, o aviso tem o botão ESCOLHER Hz com as
   taxas que ele aceita. Depois de trocar, o Windows pergunta se quer manter; sem resposta, volta sozinho em 15 s.

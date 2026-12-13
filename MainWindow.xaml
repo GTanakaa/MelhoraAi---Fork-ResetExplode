@@ -796,6 +796,38 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
 
+                        <!-- Otimização (TRIM) -->
+                        <Border Style="{StaticResource CardBorder}" Margin="0,0,0,14">
+                            <StackPanel>
+                                <TextBlock x:Name="DiskOptSummary" Text="OTIMIZAÇÃO DOS DISCOS (TRIM)" Style="{StaticResource Label}" Margin="0,0,0,6"/>
+                                <ItemsControl x:Name="DiskOptList">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="0,10">
+                                                <StackPanel>
+                                                    <Grid>
+                                                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,90,0"/>
+                                                        <TextBlock Text="{Binding Badge}" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource Muted}"
+                                                                   HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,3,0,0"/>
+                                                    </Grid>
+                                                    <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                                    <Button Style="{StaticResource OutlineButton}" Content="{Binding FixLabel}" Tag="{Binding}" Click="DiskOpt_Click"
+                                                            Visibility="{Binding HasFix, Converter={StaticResource BoolVis}}"
+                                                            HorizontalAlignment="Left" Padding="12,5" FontSize="11" Margin="0,8,0,0"/>
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock x:Name="DiskOptStatus" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                                <TextBlock Foreground="{DynamicResource Faint}" FontSize="11" TextWrapping="Wrap" Margin="0,10,0,0">
+                                    Usa o otimizador do próprio Windows. No SSD faz só o TRIM (avisa o SSD quais espaços estão livres): é seguro em qualquer SSD,
+                                    não gasta a vida útil e o Windows já faz isso sozinho toda semana. Nunca desfragmente SSD com programas de terceiros.
+                                    No HD, desfragmenta. Discos USB, RAID e virtuais ficam de fora.
+                                </TextBlock>
+                            </StackPanel>
+                        </Border>
+
                         <TextBlock Foreground="{DynamicResource Faint}" FontSize="11" TextWrapping="Wrap">
                             Os dados vêm do Windows (S.M.A.R.T. e API de armazenamento) e dos sensores do disco. Pendrives e alguns HDs externos
                             não informam saúde. O veredito é uma estimativa: faça backup de qualquer disco com aviso, não só dos críticos.
