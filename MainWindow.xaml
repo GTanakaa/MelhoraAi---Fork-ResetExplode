@@ -2723,7 +2723,7 @@
                         <Grid Margin="0,0,0,20">
                             <StackPanel Margin="0,0,190,0">
                                 <TextBlock Text="QUEDAS E REINÍCIOS" Style="{StaticResource H1}"/>
-                                <TextBlock Text="Por que o PC desligou ou reiniciou sozinho nos últimos 30 dias · só lê, não altera nada" Style="{StaticResource Sub}" TextWrapping="Wrap"/>
+                                <TextBlock Text="Por que o PC desligou ou reiniciou sozinho nos últimos 30 dias, e o reparo dos arquivos do Windows" Style="{StaticResource Sub}" TextWrapping="Wrap"/>
                             </StackPanel>
                             <Button x:Name="BtnCrashScan" Style="{StaticResource PrimaryButton}" Content="ATUALIZAR" Padding="20,9"
                                     HorizontalAlignment="Right" VerticalAlignment="Top" Click="BtnCrashScan_Click"/>
@@ -2734,6 +2734,37 @@
                                 <TextBlock Text="DIAGNÓSTICO" Style="{StaticResource Label}" Margin="0,0,0,6"/>
                                 <TextBlock x:Name="CrashVerdict" Text="Analisando..." TextWrapping="Wrap" FontSize="14"/>
                                 <TextBlock x:Name="CrashFacts" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,10,0,0"/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Reparar o Windows -->
+                        <Border Style="{StaticResource CardBorder}" Margin="0,0,0,16">
+                            <StackPanel>
+                                <Grid Margin="0,0,0,6">
+                                    <TextBlock Text="REPARAR O WINDOWS" Style="{StaticResource Label}"/>
+                                    <Button x:Name="BtnRepair" Style="{StaticResource OutlineButton}" Content="VERIFICAR E REPARAR" Padding="10,4" FontSize="11"
+                                            HorizontalAlignment="Right" VerticalAlignment="Top" Click="BtnRepair_Click"/>
+                                </Grid>
+                                <TextBlock Foreground="{DynamicResource Faint}" FontSize="11" TextWrapping="Wrap" Margin="0,0,200,10">
+                                    Para telas azuis, erros estranhos ou partes do Windows que não abrem. Roda as ferramentas do próprio Windows:
+                                    o DISM conserta a cópia de reparo (baixando do Windows Update) e o SFC confere e conserta os arquivos do sistema.
+                                    Leva de 10 a 30 minutos; dá para usar o PC enquanto isso. Não mexe em programas nem nos seus arquivos.
+                                </TextBlock>
+                                <TextBlock x:Name="RepairTip" TextWrapping="Wrap" Margin="0,0,0,8" Visibility="Collapsed"/>
+                                <StackPanel x:Name="RepairProgressPanel" Visibility="Collapsed" Margin="0,0,0,8">
+                                    <Grid>
+                                        <TextBlock x:Name="RepairStatus"/>
+                                        <TextBlock x:Name="RepairPct" FontFamily="{StaticResource Mono}" HorizontalAlignment="Right"/>
+                                    </Grid>
+                                    <Grid Height="6" Background="{DynamicResource Line}" Margin="0,6,0,0">
+                                        <Border Background="{DynamicResource Fg}" RenderTransformOrigin="0,0.5">
+                                            <Border.RenderTransform>
+                                                <ScaleTransform x:Name="RepairBar" ScaleX="0"/>
+                                            </Border.RenderTransform>
+                                        </Border>
+                                    </Grid>
+                                </StackPanel>
+                                <TextBlock x:Name="RepairResult" TextWrapping="Wrap"/>
                             </StackPanel>
                         </Border>
 

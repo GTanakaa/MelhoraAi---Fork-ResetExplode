@@ -59,6 +59,8 @@ public sealed class AppSettings
     public List<GameSessionRecord> GameSessions { get; set; } = new();
     /// <summary>Ajustes aplicados pelo app (para o antes/depois da Sessão de jogo). Só os 60 mais recentes.</summary>
     public List<ChangeRecord> Changes { get; set; } = new();
+    /// <summary>Resultado do último "Reparar o Windows" (data e frase), para mostrar na página Quedas e reinícios.</summary>
+    public string? LastRepair { get; set; }
     // Modo jogo automático: aplica o perfil do jogo quando ele abre por qualquer caminho
     public bool AutoGameMode { get; set; }
     /// <summary>Plano de energia a devolver se o app fechar no meio de um jogo com o Modo jogo ativo.</summary>

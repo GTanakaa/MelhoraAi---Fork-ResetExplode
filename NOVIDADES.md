@@ -11,6 +11,10 @@
 - **O que está pesando agora:** mede todos os programas por 3 s (processador, disco e memória), explica cada um em
   português e oferece fechar ou tirar da inicialização do Windows.
 
+**Quedas e reinícios**
+- **Reparar o Windows:** roda o DISM e o SFC do próprio Windows com barra de progresso e explica o resultado em
+  português; sugere quando houve tela azul e oferece reiniciar se algo foi consertado.
+
 **Em segundo plano**
 - **Ícone perto do relógio:** fechar no X esconde o app; escondido ele fica leve (sem ler sensores nem medir FPS).
   Menu com Modo jogo, Alertas, Iniciar com o Windows e Sair.

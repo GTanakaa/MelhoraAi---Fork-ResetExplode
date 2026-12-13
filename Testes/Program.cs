@@ -22,6 +22,7 @@ var tests = new (string Name, Action Run)[]
     ("Seguranca", Seguranca.Run),
     ("IniciarComWindows", IniciarComWindows.Run),
     ("Pesando", Pesando.Run),
+    ("Reparo", Reparo.Run),
 };
 // O app usa o formato do Windows (vírgula decimal, datas dd/MM) e os textos esperados aqui são do Windows em português;
 // a máquina do GitHub é em inglês

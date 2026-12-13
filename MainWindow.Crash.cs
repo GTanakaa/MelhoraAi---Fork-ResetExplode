@@ -18,6 +18,7 @@ public partial class MainWindow
                               $"Erros de hardware (WHEA): {r.Hw.Whea}  ·  Reinícios do driver de vídeo: {r.Hw.GpuResets}";
             CrashList.ItemsSource = r.Events;
             CrashSummary.Text = r.Events.Count == 0 ? "NENHUM DESLIGAMENTO INESPERADO" : $"{r.Events.Count} DESLIGAMENTOS INESPERADOS";
+            ShowRepairTip(r.Events.Count(ev => ev.Title.StartsWith("Tela azul")));
         }
         catch (Exception ex) { CrashVerdict.Text = $"Falha na análise: {ex.Message}"; }
         finally { BtnCrashScan.IsEnabled = true; }
