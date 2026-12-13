@@ -19,6 +19,10 @@
 - **Driver de chipset:** nos Ryzen, compara o AMD Chipset Software instalado com o do site da AMD e baixa o novo
   (assinatura da AMD conferida, ponto de restauração). Na Intel, explica e abre o assistente oficial.
 
+**Rede**
+- **DNS mais rápido:** mede o DNS que você usa e os públicos (Cloudflare, Google, Quad9, OpenDNS) a partir da sua
+  conexão, indica quando vale trocar e troca com um clique; o original fica guardado para voltar.
+
 **Em segundo plano**
 - **Ícone perto do relógio:** fechar no X esconde o app; escondido ele fica leve (sem ler sensores nem medir FPS).
   Menu com Modo jogo, Alertas, Manutenção mensal, Iniciar com o Windows e Sair.

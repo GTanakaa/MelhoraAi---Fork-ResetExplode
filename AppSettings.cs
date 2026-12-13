@@ -61,6 +61,8 @@ public sealed class AppSettings
     public List<ChangeRecord> Changes { get; set; } = new();
     /// <summary>Resultado do último "Reparar o Windows" (data e frase), para mostrar na página Quedas e reinícios.</summary>
     public string? LastRepair { get; set; }
+    /// <summary>DNS original da conexão, guardado na primeira troca pelo "DNS mais rápido" (null = nunca trocou).</summary>
+    public DnsBackup? DnsBackup { get; set; }
     // Modo jogo automático: aplica o perfil do jogo quando ele abre por qualquer caminho
     public bool AutoGameMode { get; set; }
     /// <summary>Plano de energia a devolver se o app fechar no meio de um jogo com o Modo jogo ativo.</summary>

@@ -118,20 +118,25 @@ public static class NetworkTest
         _ => t.ToString()
     };
 
-    public static async Task<List<DiskHealthCard>> Run(Action<string, double> progress, CancellationToken ct)
+    /// <summary>A conexão em uso: ligada, com roteador (gateway IPv4); a mais rápida se houver mais de uma.</summary>
+    public static NetworkInterface? ActiveAdapter()
     {
-        progress("Procurando a conexão ativa…", 0.02);
-        NetworkInterface? nic = null;
         try
         {
-            nic = NetworkInterface.GetAllNetworkInterfaces()
+            return NetworkInterface.GetAllNetworkInterfaces()
                 .Where(n => n.OperationalStatus == OperationalStatus.Up
                             && n.NetworkInterfaceType is not (NetworkInterfaceType.Loopback or NetworkInterfaceType.Tunnel)
                             && n.GetIPProperties().GatewayAddresses.Any(g => g.Address.AddressFamily == AddressFamily.InterNetwork
                                                                               && !g.Address.Equals(IPAddress.Any)))
                 .OrderByDescending(n => n.Speed).FirstOrDefault();
         }
-        catch { }
+        catch { return null; }
+    }
+
+    public static async Task<List<DiskHealthCard>> Run(Action<string, double> progress, CancellationToken ct)
+    {
+        progress("Procurando a conexão ativa…", 0.02);
+        NetworkInterface? nic = ActiveAdapter();
         if (nic == null)
             return new() { new DiskHealthCard
             {
