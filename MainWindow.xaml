@@ -2670,6 +2670,17 @@
                                 </StackPanel>
                             </Border>
                         </Grid>
+                        <Border Style="{StaticResource CardBorder}" Margin="0,14,0,0">
+                            <Grid>
+                                <StackPanel Margin="0,0,150,0">
+                                    <TextBlock Text="REPARAR O WINDOWS" Style="{StaticResource Label}"/>
+                                    <TextBlock Foreground="{DynamicResource Faint}" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0"
+                                               Text="Erros estranhos, partes do Windows que não abrem ou telas azuis? Verifique e repare os arquivos do sistema (DISM e SFC) ou limpe os componentes antigos de atualizações."/>
+                                </StackPanel>
+                                <Button Style="{StaticResource OutlineButton}" Content="ABRIR REPARO" Padding="12,5" FontSize="11"
+                                        HorizontalAlignment="Right" VerticalAlignment="Top" Click="OpenRepair_Click"/>
+                            </Grid>
+                        </Border>
                     </StackPanel>
                 </ScrollViewer>
 
@@ -2808,6 +2819,17 @@
                                 </ItemsControl>
                             </StackPanel>
                         </Border>
+                        <Border Style="{StaticResource CardBorder}" Margin="0,14,0,0">
+                            <Grid>
+                                <StackPanel Margin="0,0,150,0">
+                                    <TextBlock Text="REPARAR O WINDOWS" Style="{StaticResource Label}"/>
+                                    <TextBlock Foreground="{DynamicResource Faint}" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0"
+                                               Text="Erros estranhos, partes do Windows que não abrem ou telas azuis? Verifique e repare os arquivos do sistema (DISM e SFC) ou limpe os componentes antigos de atualizações."/>
+                                </StackPanel>
+                                <Button Style="{StaticResource OutlineButton}" Content="ABRIR REPARO" Padding="12,5" FontSize="11"
+                                        HorizontalAlignment="Right" VerticalAlignment="Top" Click="OpenRepair_Click"/>
+                            </Grid>
+                        </Border>
                     </StackPanel>
                 </ScrollViewer>
 
@@ -2832,17 +2854,26 @@
                         </Border>
 
                         <!-- Reparar o Windows -->
-                        <Border Style="{StaticResource CardBorder}" Margin="0,0,0,16">
+                        <Border x:Name="RepairCard" Style="{StaticResource CardBorder}" Margin="0,0,0,16">
                             <StackPanel>
                                 <Grid Margin="0,0,0,6">
                                     <TextBlock Text="REPARAR O WINDOWS" Style="{StaticResource Label}"/>
-                                    <Button x:Name="BtnRepair" Style="{StaticResource OutlineButton}" Content="VERIFICAR E REPARAR" Padding="10,4" FontSize="11"
-                                            HorizontalAlignment="Right" VerticalAlignment="Top" Click="BtnRepair_Click"/>
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+                                        <Button x:Name="BtnWinSxS" Style="{StaticResource OutlineButton}" Content="LIMPAR COMPONENTES" Padding="10,4" FontSize="11"
+                                                Margin="0,0,8,0" Click="BtnWinSxS_Click"/>
+                                        <Button x:Name="BtnRepair" Style="{StaticResource OutlineButton}" Content="VERIFICAR E REPARAR" Padding="10,4" FontSize="11"
+                                                Click="BtnRepair_Click"/>
+                                    </StackPanel>
                                 </Grid>
-                                <TextBlock Foreground="{DynamicResource Faint}" FontSize="11" TextWrapping="Wrap" Margin="0,0,200,10">
-                                    Para telas azuis, erros estranhos ou partes do Windows que não abrem. Roda as ferramentas do próprio Windows:
+                                <TextBlock Foreground="{DynamicResource Faint}" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,10">
+                                    VERIFICAR E REPARAR: para telas azuis, erros estranhos ou partes do Windows que não abrem. Roda as ferramentas do próprio Windows:
                                     o DISM conserta a cópia de reparo (baixando do Windows Update) e o SFC confere e conserta os arquivos do sistema.
                                     Leva de 10 a 30 minutos; dá para usar o PC enquanto isso. Não mexe em programas nem nos seus arquivos.
+                                    <LineBreak/><LineBreak/>
+                                    LIMPAR COMPONENTES: apaga as versões antigas de partes do Windows que já foram substituídas por atualizações
+                                    (pasta WinSxS). É o mesmo que o Windows faz sozinho depois de 30 dias, pelo DISM. Costuma liberar de algumas centenas
+                                    de MB a alguns GB. Atenção: depois dela, pode não dar mais para desinstalar atualizações do Windows já instaladas.
+                                    Nunca apague a pasta WinSxS na mão: isso estraga o Windows.
                                 </TextBlock>
                                 <TextBlock x:Name="RepairTip" TextWrapping="Wrap" Margin="0,0,0,8" Visibility="Collapsed"/>
                                 <StackPanel x:Name="RepairProgressPanel" Visibility="Collapsed" Margin="0,0,0,8">

@@ -32,5 +32,14 @@ internal static class Reparo
         var (code, text) = WindowsRepair.RunAsync(Path.Combine(Environment.SystemDirectory, "cmd.exe"), "/u /c echo Verificação 45% concluída & echo Proteção ok",
                                                   Encoding.Unicode, seen.Add).GetAwaiter().GetResult();
         T.Assert(code == 0 && text.Contains("Verificação 45% concluída") && text.Contains("Proteção ok") && seen.Contains(45), text);
+
+        // limpeza dos componentes (WinSxS)
+        T.Assert(WindowsRepair.CleanupMessage(0, "") == "Limpeza concluída.");
+        T.Assert(WindowsRepair.CleanupMessage(740, "").Contains("administrador"));
+        T.Assert(WindowsRepair.CleanupMessage(unchecked((int)0x800f0806), "Error: 0x800f0806\r\n\r\nThe operation could not be completed due to pending operations.\r\n")
+                 == "A limpeza terminou com erro 0x800F0806. The operation could not be completed due to pending operations. Reinicie o PC e tente de novo.");
+        T.Assert(WindowsRepair.Freed(10L << 30, (long)(12.34 * 1073741824)) == "Liberou cerca de 2,3 GB.");
+        T.Assert(WindowsRepair.Freed(10L << 30, (10L << 30) + (50L << 20)) == "Não havia quase nada para limpar.");
+        T.Assert(WindowsRepair.Freed(10L << 30, 9L << 30) == "Não havia quase nada para limpar.", "espaço diminuiu (outro programa gravou)");
     }
 }

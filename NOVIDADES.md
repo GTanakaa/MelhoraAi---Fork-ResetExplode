@@ -19,6 +19,11 @@
 - **Driver de chipset:** nos Ryzen, compara o AMD Chipset Software instalado com o do site da AMD e baixa o novo
   (assinatura da AMD conferida, ponto de restauração). Na Intel, explica e abre o assistente oficial.
 
+**Reparar o Windows**
+- **Mais fácil de achar:** atalho no Checkup e no Otimizar para o reparo (DISM e SFC).
+- **Limpar componentes:** novo botão que apaga as versões antigas de partes do Windows já substituídas por atualizações
+  (pasta WinSxS), como o Windows faz sozinho depois de 30 dias, e mostra quanto liberou.
+
 **Discos**
 - **Otimização dos discos (TRIM):** mostra se o TRIM está ligado e quando o Windows otimizou cada disco pela última vez.
   No SSD o botão faz só o TRIM (seguro em qualquer SSD, não desfragmenta); no HD, desfragmenta. USB, RAID e virtuais ficam de fora.

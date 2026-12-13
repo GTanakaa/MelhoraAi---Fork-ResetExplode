@@ -17,6 +17,55 @@ public partial class MainWindow
         RepairTip.Visibility = lines.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
+    // Atalho do Checkup e do Otimizar: abre o card de reparo
+    private void OpenRepair_Click(object sender, RoutedEventArgs e)
+    {
+        NavCrash.IsChecked = true;
+        Dispatcher.BeginInvoke(() => RepairCard.BringIntoView(), System.Windows.Threading.DispatcherPriority.Loaded);
+    }
+
+    private async void BtnWinSxS_Click(object sender, RoutedEventArgs e)
+    {
+        if (_repairing) return;
+        if (MessageBox.Show("Limpar os componentes antigos do Windows (pasta WinSxS)?\n\n" +
+                            "Apaga as versões antigas de partes do Windows que já foram substituídas por atualizações. É o mesmo que o Windows faz sozinho " +
+                            "depois de 30 dias. Leva de alguns minutos a meia hora.\n\n" +
+                            "Atenção: depois dela, pode não dar mais para desinstalar atualizações do Windows já instaladas.",
+                            "Limpar componentes", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+        _repairing = true;
+        BtnRepair.IsEnabled = BtnWinSxS.IsEnabled = false;
+        RepairTip.Visibility = Visibility.Collapsed;
+        RepairResult.Text = "";
+        RepairProgressPanel.Visibility = Visibility.Visible;
+        void Show(double pct) => Dispatcher.BeginInvoke(() =>
+        {
+            RepairStatus.Text = "DISM: limpando os componentes antigos…";
+            RepairPct.Text = $"{pct:0}%";
+            RepairBar.ScaleX = pct / 100;
+        });
+        try
+        {
+            var drive = new System.IO.DriveInfo(System.IO.Path.GetPathRoot(Environment.SystemDirectory)!);
+            long before = drive.AvailableFreeSpace;
+            Show(0);
+            var (code, msg) = await Task.Run(() => WindowsRepair.CleanupAsync(Show));
+            drive = new System.IO.DriveInfo(drive.Name);
+            if (code == 0)
+            {
+                msg += " " + WindowsRepair.Freed(before, drive.AvailableFreeSpace);
+                LogChange("componentes antigos do Windows limpos (WinSxS)");
+            }
+            RepairResult.Text = "Limpar componentes: " + msg;
+        }
+        catch (Exception ex) { RepairResult.Text = "Não foi possível limpar: " + ex.Message; }
+        finally
+        {
+            _repairing = false;
+            BtnRepair.IsEnabled = BtnWinSxS.IsEnabled = true;
+            RepairProgressPanel.Visibility = Visibility.Collapsed;
+        }
+    }
+
     private async void BtnRepair_Click(object sender, RoutedEventArgs e)
     {
         if (_repairing) return;
@@ -28,7 +77,7 @@ public partial class MainWindow
         if (ok != MessageBoxResult.Yes) return;
 
         _repairing = true;
-        BtnRepair.IsEnabled = false;
+        BtnRepair.IsEnabled = BtnWinSxS.IsEnabled = false;
         RepairTip.Visibility = Visibility.Collapsed;
         RepairResult.Text = "";
         RepairProgressPanel.Visibility = Visibility.Visible;
@@ -59,7 +108,7 @@ public partial class MainWindow
         finally
         {
             _repairing = false;
-            BtnRepair.IsEnabled = true;
+            BtnRepair.IsEnabled = BtnWinSxS.IsEnabled = true;
             RepairProgressPanel.Visibility = Visibility.Collapsed;
         }
     }

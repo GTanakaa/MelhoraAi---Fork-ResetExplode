@@ -32,6 +32,27 @@ public static class WindowsRepair
         return new("SFC", outcome, SfcMessage(outcome, text));
     }
 
+    /// <summary>Limpeza dos componentes (WinSxS): o que a tarefa StartComponentCleanup do Windows faz, sem esperar 30 dias. Sem /ResetBase.</summary>
+    public static async Task<(int Code, string Message)> CleanupAsync(Action<double> progress)
+    {
+        var (code, text) = await RunAsync(Sys("Dism.exe"), "/Online /Cleanup-Image /StartComponentCleanup /English", Encoding.Latin1, progress);
+        return (code, CleanupMessage(code, text));
+    }
+
+    internal static string CleanupMessage(int code, string text) => code switch
+    {
+        0 => "Limpeza concluída.",
+        740 => "A limpeza precisa do app aberto como administrador.",
+        _ => $"A limpeza terminou com erro 0x{code:X8}." + (LastLine(text) is { Length: > 0 } l ? " " + l : "") + " Reinicie o PC e tente de novo.",
+    };
+
+    /// <summary>"Liberou 2,3 GB" a partir do espaço livre antes e depois (outros programas também gravam, então é aproximado).</summary>
+    internal static string Freed(long before, long after)
+    {
+        double gb = (after - before) / 1073741824.0;
+        return gb >= 0.1 ? $"Liberou cerca de {gb:0.0} GB." : "Não havia quase nada para limpar.";
+    }
+
     internal static string DismMessage(int code, string text) => code switch
     {
         0 => "A cópia de reparo do Windows está boa (o DISM conferiu e consertou o que precisava).",
