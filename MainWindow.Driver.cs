@@ -82,6 +82,11 @@ public partial class MainWindow
         var b = _drvBoardInfo;
         DrvBoard.Text = $"{b.Maker} {b.Model}\nBIOS: {(b.Bios.Length > 0 ? b.Bios : "—")}" +
                         (b.Brand.Length > 0 ? $"\nFabricante reconhecido: {b.Brand}" : "\nFabricante não reconhecido");
+        var (old, advice) = DriverManager.BiosAdvice(b.BiosDate, DateTime.Now, b.CpuVendor);
+        DrvBiosAdvice.Text = advice;
+        DrvBiosAdvice.Foreground = (System.Windows.Media.Brush)FindResource(old ? "Fg" : "Muted");
+        DrvBiosSteps.Visibility = old ? Visibility.Visible : Visibility.Collapsed;
+        BtnDrvBoardPage.Content = b.Brand is "MSI" or "ASRock" or "ASUS" or "Gigabyte" ? "ABRIR PÁGINA DA BIOS DA PLACA" : "ABRIR SUPORTE DO FABRICANTE";
         BtnDrvBoardPage.IsEnabled = b.SupportUrl.Length > 0;
     }
 

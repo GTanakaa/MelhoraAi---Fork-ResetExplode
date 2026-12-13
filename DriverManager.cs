@@ -50,6 +50,8 @@ public sealed class BoardInfo
     public string Maker { get; set; } = "";
     public string Model { get; set; } = "";
     public string Bios { get; set; } = "";
+    public DateTime? BiosDate { get; set; }
+    public string CpuVendor { get; set; } = "";  // AMD / Intel
     public string Brand { get; set; } = "";   // ASUS / MSI / Gigabyte / outro
     public string SupportUrl { get; set; } = "";
 }
@@ -463,21 +465,30 @@ public static class DriverManager
             using (var s = new ManagementObjectSearcher("SELECT Manufacturer, Product FROM Win32_BaseBoard"))
                 foreach (ManagementObject o in s.Get()) { b.Maker = Str(o, "Manufacturer") ?? ""; b.Model = Str(o, "Product") ?? ""; break; }
             using (var s = new ManagementObjectSearcher("SELECT SMBIOSBIOSVersion, ReleaseDate FROM Win32_BIOS"))
-                foreach (ManagementObject o in s.Get()) { b.Bios = $"{Str(o, "SMBIOSBIOSVersion")} ({WmiDate(Str(o, "ReleaseDate"))})"; break; }
+                foreach (ManagementObject o in s.Get())
+                {
+                    b.Bios = $"{Str(o, "SMBIOSBIOSVersion")} ({WmiDate(Str(o, "ReleaseDate"))})";
+                    try { if (Str(o, "ReleaseDate") is { Length: > 0 } d) b.BiosDate = ManagementDateTimeConverter.ToDateTime(d); } catch { }
+                    break;
+                }
+            using (var s = new ManagementObjectSearcher("SELECT Manufacturer FROM Win32_Processor"))
+                foreach (ManagementObject o in s.Get())
+                {
+                    string m = Str(o, "Manufacturer") ?? "";
+                    b.CpuVendor = m.Contains("AMD", StringComparison.OrdinalIgnoreCase) ? "AMD" : m.Contains("Intel", StringComparison.OrdinalIgnoreCase) ? "Intel" : "";
+                    break;
+                }
             string sys = "", sysModel = "";
             using (var s = new ManagementObjectSearcher("SELECT Manufacturer, Model FROM Win32_ComputerSystem"))
                 foreach (ManagementObject o in s.Get()) { sys = Str(o, "Manufacturer") ?? ""; sysModel = Str(o, "Model") ?? ""; break; }
 
             string all = b.Maker + " " + sys;
-            string q = Uri.EscapeDataString(b.Model.Length > 0 && !b.Model.Contains("Default", StringComparison.OrdinalIgnoreCase) ? b.Model : sysModel);
-            if (all.Contains("ASUS", StringComparison.OrdinalIgnoreCase))
-            { b.Brand = "ASUS"; b.SupportUrl = "https://www.asus.com/support/download-center/"; }
-            else if (all.Contains("Micro-Star", StringComparison.OrdinalIgnoreCase) || all.Contains("MSI", StringComparison.OrdinalIgnoreCase))
-            { b.Brand = "MSI"; b.SupportUrl = "https://www.msi.com/search/" + q; }
-            else if (all.Contains("GIGABYTE", StringComparison.OrdinalIgnoreCase))
-            { b.Brand = "Gigabyte"; b.SupportUrl = "https://www.gigabyte.com/Support"; }
-            else if (all.Contains("ASRock", StringComparison.OrdinalIgnoreCase))
-            { b.Brand = "ASRock"; b.SupportUrl = "https://www.asrock.com/support/index.asp"; }
+            string model = b.Model.Length > 0 && !b.Model.Contains("Default", StringComparison.OrdinalIgnoreCase) ? b.Model : sysModel;
+            if (all.Contains("ASUS", StringComparison.OrdinalIgnoreCase)) b.Brand = "ASUS";
+            else if (all.Contains("Micro-Star", StringComparison.OrdinalIgnoreCase) || all.Contains("MSI", StringComparison.OrdinalIgnoreCase)) b.Brand = "MSI";
+            else if (all.Contains("GIGABYTE", StringComparison.OrdinalIgnoreCase)) b.Brand = "Gigabyte";
+            else if (all.Contains("ASRock", StringComparison.OrdinalIgnoreCase)) b.Brand = "ASRock";
+            if (b.Brand.Length > 0) b.SupportUrl = BoardPageUrl(b.Brand, model, b.CpuVendor);
             else if (all.Contains("Dell", StringComparison.OrdinalIgnoreCase)) { b.Brand = "Dell"; b.SupportUrl = "https://www.dell.com/support/home/"; }
             else if (all.Contains("LENOVO", StringComparison.OrdinalIgnoreCase)) { b.Brand = "Lenovo"; b.SupportUrl = "https://support.lenovo.com/"; }
             else if (all.Contains("HP", StringComparison.OrdinalIgnoreCase) || all.Contains("Hewlett", StringComparison.OrdinalIgnoreCase)) { b.Brand = "HP"; b.SupportUrl = "https://support.hp.com/"; }
@@ -487,6 +498,35 @@ public static class DriverManager
         }
         catch { }
         return b;
+    }
+
+    /// <summary>Página da placa no site do fabricante, já na parte da BIOS quando o endereço é previsível.</summary>
+    public static string BoardPageUrl(string brand, string model, string cpuVendor)
+    {
+        model = Regex.Replace(model, @"\s*\(MS-\w+\)\s*$", "").Trim();   // MSI: "MAG B650 TOMAHAWK WIFI (MS-7D75)"
+        string q = Uri.EscapeDataString(model);
+        return brand switch
+        {
+            "MSI" when model.Length > 0 => $"https://www.msi.com/Motherboard/{Uri.EscapeDataString(model.Replace(' ', '-'))}/support#bios",
+            "ASRock" when model.Length > 0 && cpuVendor.Length > 0 => $"https://www.asrock.com/mb/{cpuVendor}/{q}/index.asp#BIOS",
+            "ASRock" => "https://www.asrock.com/support/index.asp",
+            "ASUS" => $"https://www.asus.com/searchresult?searchType=support&searchKey={q}",
+            "Gigabyte" => $"https://www.gigabyte.com/search?kw={q}",
+            _ => "",
+        };
+    }
+
+    /// <summary>Conselho pela idade da BIOS. Os sites dos fabricantes bloqueiam consulta automática, então a idade é o sinal.</summary>
+    public static (bool Old, string Text) BiosAdvice(DateTime? date, DateTime now, string cpuVendor)
+    {
+        if (date is not DateTime d) return (false, "Não deu para ler a data da BIOS.");
+        int months = (now.Year - d.Year) * 12 + now.Month - d.Month - (now.Day < d.Day ? 1 : 0);
+        string age = months < 1 ? "menos de 1 mês" : months < 24 ? $"{months} {(months == 1 ? "mês" : "meses")}" : $"{months / 12} anos";
+        if (months < 12) return (false, $"BIOS recente ({age}). Nada a fazer.");
+        string why = cpuVendor == "AMD"
+            ? "No AMD as versões novas trazem AGESA atualizado: mais estabilidade, memória com EXPO mais compatível e correções de segurança."
+            : "As versões novas trazem correções de estabilidade, de compatibilidade de memória e de segurança.";
+        return (true, $"Sua BIOS tem {age}. Provavelmente há versão mais nova. {why}");
     }
 
     // ------------------------------------------------------------------ Windows Update

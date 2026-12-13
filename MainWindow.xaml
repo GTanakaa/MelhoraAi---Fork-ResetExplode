@@ -1071,11 +1071,17 @@
                             <StackPanel>
                                 <TextBlock Text="PLACA-MÃE / FABRICANTE" Style="{StaticResource Label}"/>
                                 <TextBlock x:Name="DrvBoard" Margin="0,10,0,0" TextWrapping="Wrap"/>
+                                <TextBlock x:Name="DrvBiosAdvice" Margin="0,8,0,0" TextWrapping="Wrap"/>
+                                <TextBlock x:Name="DrvBiosSteps" Foreground="{DynamicResource Muted}" FontSize="11" TextWrapping="Wrap" Margin="0,6,0,0" Visibility="Collapsed">
+                                    Como atualizar com segurança: na página, compare a versão mais nova com a sua (mostrada acima). Se for mais nova, baixe,
+                                    descompacte num pendrive e atualize pela própria BIOS (M-FLASH na MSI, Instant Flash na ASRock, EZ Flash na ASUS, Q-Flash na Gigabyte).
+                                    Não desligue o PC durante a atualização. Depois, as configurações voltam ao padrão: ative de novo o EXPO/XMP da memória.
+                                </TextBlock>
                                 <Button x:Name="BtnDrvBoardPage" Style="{StaticResource OutlineButton}" Content="ABRIR SUPORTE DO FABRICANTE" Padding="18,8" Margin="0,14,0,8"
                                         HorizontalAlignment="Left" Click="BtnDrvBoardPage_Click" IsEnabled="False"/>
                                 <TextBlock Foreground="{DynamicResource Faint}" FontSize="11" TextWrapping="Wrap">
-                                    ASUS, MSI, Gigabyte e outros não têm API pública de versões. Abrimos o suporte oficial do fabricante detectado
-                                    (chipset, áudio, rede, BIOS). Se a página não abrir no seu modelo, digite o modelo mostrado acima na busca do site.
+                                    Os sites dos fabricantes não deixam programas consultarem versões, por isso o aviso usa a idade da BIOS.
+                                    O botão abre a página oficial da sua placa (BIOS, áudio, rede). Se não abrir no seu modelo, digite o modelo mostrado acima na busca do site.
                                 </TextBlock>
                                 <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="0,12,0,0" Margin="0,12,0,0">
                                     <StackPanel>

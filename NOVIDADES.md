@@ -19,6 +19,10 @@
 - **Driver de chipset:** nos Ryzen, compara o AMD Chipset Software instalado com o do site da AMD e baixa o novo
   (assinatura da AMD conferida, ponto de restauração). Na Intel, explica e abre o assistente oficial.
 
+**Drivers**
+- **BIOS desatualizada:** o card da placa-mãe mostra a idade da BIOS e avisa a partir de 1 ano, com o passo a passo
+  seguro. O botão abre direto a página da BIOS da sua placa (MSI e ASRock) ou a busca do modelo (ASUS e Gigabyte).
+
 **Rede**
 - **DNS mais rápido:** mede o DNS que você usa e os públicos (Cloudflare, Google, Quad9, OpenDNS) a partir da sua
   conexão, indica quando vale trocar e troca com um clique; o original fica guardado para voltar.
