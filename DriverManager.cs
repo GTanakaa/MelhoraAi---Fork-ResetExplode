@@ -318,7 +318,14 @@ public static class DriverManager
         VerifyPublisher(file, g.Vendor == "AMD" ? "Advanced Micro Devices" : "NVIDIA");
 
         progress("Criando ponto de restauração (se o Windows permitir)…", 1);
-        string restore = await TryRestorePointAsync();
+        var rp = await Task.Run(() => RestorePoint.Create("MELHORA AÍ - antes do driver"));
+        string restore = rp.Outcome switch
+        {
+            RestoreOutcome.Created => "Ponto de restauração criado.",
+            RestoreOutcome.RecentExists => $"Já havia um ponto de restauração recente ({rp.When:dd/MM HH:mm}); o Windows só cria um a cada 24 h.",
+            RestoreOutcome.ProtectionOff => "Ponto de restauração não criado (Proteção do Sistema desligada).",
+            _ => "Ponto de restauração não criado.",
+        };
 
         Process.Start(new ProcessStartInfo(file) { UseShellExecute = true, WorkingDirectory = DownloadFolder });
         return $"Instalador {g.Latest} aberto (assinatura {g.Vendor} válida). {restore} Siga o instalador; a tela pode piscar durante a instalação.";
@@ -346,21 +353,6 @@ public static class DriverManager
             try { File.Delete(path); } catch { }
             throw new InvalidOperationException($"O arquivo está assinado por outro fabricante ({signer}). Foi descartado.");
         }
-    }
-
-    private static async Task<string> TryRestorePointAsync()
-    {
-        try
-        {
-            var psi = new ProcessStartInfo("powershell.exe",
-                "-NoProfile -NonInteractive -Command \"Checkpoint-Computer -Description 'MELHORA AÍ - antes do driver' -RestorePointType MODIFY_SETTINGS -ErrorAction Stop\"")
-            { UseShellExecute = false, CreateNoWindow = true, RedirectStandardError = true, RedirectStandardOutput = true };
-            using var p = Process.Start(psi)!;
-            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
-            await p.WaitForExitAsync(cts.Token);
-            return p.ExitCode == 0 ? "Ponto de restauração criado." : "Ponto de restauração não criado (proteção do sistema desligada ou já criado hoje).";
-        }
-        catch { return "Ponto de restauração não criado."; }
     }
 
     // ------------------------------------------------------------------ Placa-mãe

@@ -145,6 +145,9 @@ public partial class MainWindow : Window
             ShutdownInteg();
             _launchCts?.Cancel();
             StopGameModeOnExit();
+            // JOGAR em andamento: o cancelamento acima não chega a rodar o "finally" antes do app fechar
+            if (_launchCts != null && _settings.GameModePrevPlan is string plan)
+                try { GameLauncher.RestorePlan(plan); _settings.GameModePrevPlan = null; _settings.Save(); } catch { }
             if (_tray != null) { _tray.Visible = false; _tray.Dispose(); }
             _monitor.Dispose();
         };
@@ -1114,8 +1117,12 @@ public partial class MainWindow : Window
                                 "MELHORA OTIMIZA", MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (r != MessageBoxResult.Yes) return;
         bool restart = _tweaks.Any(t => t.NeedsRestart && _settings.TweakBackup.ContainsKey(t.Id));
-        WindowsTweaks.RestoreAll(_tweaks, _settings);
-        foreach (var t in _tweaks) { t.Refresh(); t.Status = "Restaurado."; }
+        var failed = WindowsTweaks.RestoreAll(_tweaks, _settings);
+        try { _settings.Save(); } catch { }
+        foreach (var t in _tweaks) { t.Refresh(); t.Status = failed.Contains(t.Title) ? "Não voltou ao original. Tente de novo." : "Restaurado."; }
+        if (failed.Count > 0)
+            MessageBox.Show("Estes ajustes não voltaram ao original (o backup foi mantido, tente de novo):\n\n• " + string.Join("\n• ", failed),
+                            "MELHORA OTIMIZA", MessageBoxButton.OK, MessageBoxImage.Warning);
         LogChange("ajustes do Windows de volta ao original");
         if (restart) MessageBox.Show("Alguns ajustes só voltam ao original depois de reiniciar o PC.", "MELHORA OTIMIZA");
     }

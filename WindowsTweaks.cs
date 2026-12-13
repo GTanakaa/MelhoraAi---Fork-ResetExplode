@@ -133,13 +133,20 @@ public static class WindowsTweaks
         },
     };
 
-    /// <summary>Desfaz tudo que foi alterado pelo app (valores guardados antes da primeira alteração).</summary>
-    public static void RestoreAll(IEnumerable<Tweak> tweaks, AppSettings s)
+    /// <summary>
+    /// Desfaz tudo que foi alterado pelo app (valores guardados antes da primeira alteração). O backup de um ajuste só sai
+    /// se ele voltou sem erro: o que falhou pode ser tentado de novo. Devolve os nomes dos que falharam. Quem chama salva.
+    /// </summary>
+    public static List<string> RestoreAll(IEnumerable<Tweak> tweaks, AppSettings s)
     {
+        var failed = new List<string>();
         foreach (var t in tweaks)
-            try { t.Restore(s); } catch { }
-        s.TweakBackup.Clear();
-        s.Save();
+        {
+            try { t.Restore(s); }
+            catch { failed.Add(t.Title); continue; }
+            foreach (var k in s.TweakBackup.Keys.Where(k => k == t.Id || k.StartsWith(t.Id + ".")).ToList()) s.TweakBackup.Remove(k);
+        }
+        return failed;
     }
 
     // ------------------------------------------------------------------ registro

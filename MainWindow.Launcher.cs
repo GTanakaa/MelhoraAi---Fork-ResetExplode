@@ -290,6 +290,11 @@ public partial class MainWindow
                         if (_lg == g) LExeText.Text = "Executável: " + exe;
                     }
                 })),
+                plan => // mesmo registro do Modo jogo: se o app fechar ou cair no meio, o plano volta (aqui ao sair, ou na próxima abertura)
+                {
+                    _settings.GameModePrevPlan = plan;
+                    try { _settings.Save(); } catch { }
+                },
                 _launchCts.Token);
         }
         finally

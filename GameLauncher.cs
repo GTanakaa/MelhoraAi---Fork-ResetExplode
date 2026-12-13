@@ -150,7 +150,9 @@ public static class GameLauncher
     /// Aplica o perfil, inicia o jogo e acompanha o processo até ele fechar. Ao terminar (ou cancelar) desfaz o que for temporário.
     /// <paramref name="learnedExe"/> é chamado quando o .exe real do jogo é descoberto.
     /// </summary>
-    public static async Task RunAsync(LibGame g, GameProfile p, Action<string> status, Action<string> learnedExe, CancellationToken ct)
+    /// <param name="planChanged">Recebe o plano a devolver (null = nada a devolver), para o app guardar e devolver se fechar no meio.</param>
+    public static async Task RunAsync(LibGame g, GameProfile p, Action<string> status, Action<string> learnedExe, Action<string?> planChanged,
+                                      CancellationToken ct)
     {
         string? oldPlan = null;
         var helpers = new List<(Process Proc, bool Close)>();
@@ -158,6 +160,7 @@ public static class GameLauncher
         {
             status("Aplicando o perfil…");
             if (p.HighPerfPlan) oldPlan = EnterHighPerf();
+            if (oldPlan != null) planChanged(oldPlan);
 
             string? exe = p.ExePath ?? g.ExePath ?? FindMainExe(g.InstallDir, g.Name);
             if (exe != null && File.Exists(exe))
@@ -224,7 +227,7 @@ public static class GameLauncher
         catch (Exception ex) { status("Falhou: " + ex.Message); }
         finally
         {
-            if (oldPlan != null) { try { RestorePlan(oldPlan); } catch { } }
+            if (oldPlan != null) { try { RestorePlan(oldPlan); planChanged(null); } catch { } }
             foreach (var (proc, close) in helpers)
             {
                 if (!close) continue;

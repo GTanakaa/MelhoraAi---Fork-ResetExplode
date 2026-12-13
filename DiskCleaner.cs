@@ -49,8 +49,9 @@ public static class DiskCleaner
         string win = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
         return new CleanCategory[]
         {
-            new() { Key = "temp", Title = "Arquivos temporários", Selected = true, MinAge = TimeSpan.FromDays(1),
-                    Detail = "Sobras de instaladores e programas, com mais de 1 dia (os recentes ficam, podem estar em uso).",
+            new() { Key = "temp", Title = "Arquivos temporários", Selected = true, MinAge = TimeSpan.FromDays(7),
+                    // 7 dias, como a Limpeza de Disco do Windows: instaladores esperando reiniciar deixam arquivos soltos aqui
+                    Detail = "Sobras de instaladores e programas, com mais de 7 dias (os recentes ficam, podem estar em uso).",
                     Roots = new[] { Path.GetTempPath(), Path.Combine(win, "Temp") } },
             new() { Key = "wu", Title = "Restos do Windows Update", Selected = true, MinAge = TimeSpan.FromDays(1),
                     Detail = "Arquivos de atualizações que já foram instaladas. Se precisar, o Windows baixa de novo.",
