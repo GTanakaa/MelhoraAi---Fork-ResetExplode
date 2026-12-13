@@ -9,6 +9,7 @@ public partial class MainWindow
     private bool _drvInit, _drvBusy;
     private List<GpuDriverStatus> _drvGpus = new();
     private BoardInfo _drvBoardInfo = new();
+    private ChipsetStatus? _drvChipset;
     private List<WuDriver> _drvWu = new();
     private CancellationTokenSource? _drvCts;
 
@@ -33,6 +34,7 @@ public partial class MainWindow
         BtnDrvWuSearch.IsEnabled = !busy;
         BtnDrvInstall.IsEnabled = !busy && _drvGpus.Any(g => g.CanAutoInstall);
         BtnDrvWuInstall.IsEnabled = !busy && _drvWu.Count > 0;
+        BtnDrvChipset.IsEnabled = !busy && _drvChipset is { } c && (c.CanAutoInstall || c.Vendor is "AMD" or "Intel");
     }
 
     private async void BtnDrvScan_Click(object sender, RoutedEventArgs e)
@@ -50,6 +52,11 @@ public partial class MainWindow
             _drvGpus = await Task.Run(DriverManager.ReadGpus);
             _drvBoardInfo = await Task.Run(DriverManager.ReadBoard);
             ShowBoard();
+
+            DrvSet("Conferindo o driver de chipset…", 0.35);
+            _drvChipset = await Task.Run(DriverManager.ReadChipset);
+            await DriverManager.CheckChipsetAsync(_drvChipset, _drvCts.Token);
+            ShowChipset();
 
             bool studio = DrvStudio.IsChecked == true;
             int i = 0;
@@ -76,6 +83,40 @@ public partial class MainWindow
         DrvBoard.Text = $"{b.Maker} {b.Model}\nBIOS: {(b.Bios.Length > 0 ? b.Bios : "—")}" +
                         (b.Brand.Length > 0 ? $"\nFabricante reconhecido: {b.Brand}" : "\nFabricante não reconhecido");
         BtnDrvBoardPage.IsEnabled = b.SupportUrl.Length > 0;
+    }
+
+    private void ShowChipset()
+    {
+        var c = _drvChipset;
+        if (c == null) return;
+        DrvChipset.Text = c.Message;
+        BtnDrvChipset.Content = c.CanAutoInstall ? $"BAIXAR E INSTALAR CHIPSET {c.Latest}"
+                              : c.Vendor == "Intel" ? "ABRIR ASSISTENTE DA INTEL" : "ABRIR PÁGINA DA AMD";
+        BtnDrvChipset.IsEnabled = !_drvBusy && (c.CanAutoInstall || c.Vendor is "AMD" or "Intel");
+    }
+
+    private async void BtnDrvChipset_Click(object sender, RoutedEventArgs e)
+    {
+        var c = _drvChipset;
+        if (c == null || _drvBusy) return;
+        if (!c.CanAutoInstall) { OpenUrl(c.OfficialPage); return; }
+        string again = c.Installed.Length > 0 && !DriverManager.IsNewer(c.Latest, c.Installed) ? " (você já tem esta versão: seria uma reinstalação)" : "";
+        if (MessageBox.Show(this, $"Baixar e abrir o instalador do AMD Chipset Software {c.Latest}{again}?\n\n" +
+                                  "O arquivo vem do servidor oficial da AMD e a assinatura digital é conferida antes de abrir. " +
+                                  "Normalmente o instalador pede para reiniciar o PC no final.",
+                            "MELHORA DRIVER", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+        DrvBusy(true);
+        _drvCts = new CancellationTokenSource();
+        try
+        {
+            // mesmo caminho do driver de vídeo da AMD: servidor oficial, assinatura da AMD conferida, ponto de restauração
+            var pkg = new GpuDriverStatus { Vendor = "AMD", DownloadUrl = c.DownloadUrl, Latest = "AMD Chipset Software " + c.Latest };
+            string r = await DriverManager.DownloadAndLaunchAsync(pkg, (t, f) => Dispatcher.BeginInvoke(new Action(() => DrvSet(t, f))), _drvCts.Token);
+            DrvSet(r, 1);
+            LogChange($"driver de chipset AMD {c.Latest} instalado (antes: {(c.Installed.Length > 0 ? c.Installed : "nenhum")})");
+        }
+        catch (Exception ex) { DrvSet("Falhou: " + ex.Message, 0); }
+        finally { DrvBusy(false); }
     }
 
     private static void OpenUrl(string url)

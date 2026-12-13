@@ -15,6 +15,10 @@
 - **Reparar o Windows:** roda o DISM e o SFC do próprio Windows com barra de progresso e explica o resultado em
   português; sugere quando houve tela azul e oferece reiniciar se algo foi consertado.
 
+**MELHORA DRIVER**
+- **Driver de chipset:** nos Ryzen, compara o AMD Chipset Software instalado com o do site da AMD e baixa o novo
+  (assinatura da AMD conferida, ponto de restauração). Na Intel, explica e abre o assistente oficial.
+
 **Em segundo plano**
 - **Ícone perto do relógio:** fechar no X esconde o app; escondido ele fica leve (sem ler sensores nem medir FPS).
   Menu com Modo jogo, Alertas, Iniciar com o Windows e Sair.

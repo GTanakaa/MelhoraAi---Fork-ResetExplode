@@ -1029,6 +1029,14 @@
                                     ASUS, MSI, Gigabyte e outros não têm API pública de versões. Abrimos o suporte oficial do fabricante detectado
                                     (chipset, áudio, rede, BIOS). Se a página não abrir no seu modelo, digite o modelo mostrado acima na busca do site.
                                 </TextBlock>
+                                <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="0,12,0,0" Margin="0,12,0,0">
+                                    <StackPanel>
+                                        <TextBlock Text="DRIVER DE CHIPSET" Style="{StaticResource Label}"/>
+                                        <TextBlock x:Name="DrvChipset" Text="Conferindo…" Margin="0,6,0,0" TextWrapping="Wrap"/>
+                                        <Button x:Name="BtnDrvChipset" Style="{StaticResource OutlineButton}" Content="ABRIR PÁGINA OFICIAL" Padding="18,8" Margin="0,12,0,0"
+                                                HorizontalAlignment="Left" Click="BtnDrvChipset_Click" IsEnabled="False"/>
+                                    </StackPanel>
+                                </Border>
                             </StackPanel>
                         </Border>
 

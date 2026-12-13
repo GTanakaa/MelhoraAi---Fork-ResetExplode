@@ -54,6 +54,18 @@ public sealed class BoardInfo
     public string SupportUrl { get; set; } = "";
 }
 
+/// <summary>Driver de chipset da placa-mãe (o "AMD Chipset Software" nos Ryzen).</summary>
+public sealed class ChipsetStatus
+{
+    public string Vendor { get; set; } = "";       // AMD / Intel / ""
+    public string Installed { get; set; } = "";    // vazio = não instalado
+    public string Latest { get; set; } = "";
+    public string DownloadUrl { get; set; } = "";
+    public string OfficialPage { get; set; } = "";
+    public string Message { get; set; } = "";
+    public bool CanAutoInstall => Vendor == "AMD" && DownloadUrl.Length > 0;
+}
+
 /// <summary>Um driver disponível no Windows Update.</summary>
 public sealed class WuDriver
 {
@@ -342,6 +354,103 @@ public static class DriverManager
             try { File.Delete(path); } catch { }
             throw new InvalidOperationException($"O arquivo está assinado por outro fabricante ({signer}). Foi descartado.");
         }
+    }
+
+    // ------------------------------------------------------------------ Chipset
+
+    private const string AmdChipsetPage = "https://www.amd.com/en/support/downloads/drivers.html/chipsets/am5/x670.html";
+    private const string IntelAssistant = "https://www.intel.com/content/www/us/en/support/detect.html";
+
+    /// <summary>Fabricante do processador e versão do pacote de chipset instalado (lista de programas do Windows).</summary>
+    public static ChipsetStatus ReadChipset()
+    {
+        var c = new ChipsetStatus();
+        try
+        {
+            using var s = new ManagementObjectSearcher("SELECT Manufacturer FROM Win32_Processor");
+            foreach (ManagementObject o in s.Get())
+            {
+                string m = Str(o, "Manufacturer") ?? "";
+                c.Vendor = m.Contains("AMD", StringComparison.OrdinalIgnoreCase) ? "AMD" : m.Contains("Intel", StringComparison.OrdinalIgnoreCase) ? "Intel" : "";
+                break;
+            }
+        }
+        catch { }
+        c.Installed = InstalledChipset(UninstallEntries(), c.Vendor) ?? "";
+        c.OfficialPage = c.Vendor == "AMD" ? AmdChipsetPage : IntelAssistant;
+        return c;
+    }
+
+    private static List<(string Name, string Version)> UninstallEntries()
+    {
+        var list = new List<(string, string)>();
+        foreach (var path in new[] { @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall", @"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall" })
+            try
+            {
+                using var root = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(path);
+                foreach (var name in root?.GetSubKeyNames() ?? Array.Empty<string>())
+                    try
+                    {
+                        using var k = root!.OpenSubKey(name);
+                        if (k?.GetValue("DisplayName") is string dn && k.GetValue("DisplayVersion") is string dv) list.Add((dn, dv));
+                    }
+                    catch { }
+            }
+            catch { }
+        return list;
+    }
+
+    internal static string? InstalledChipset(IEnumerable<(string Name, string Version)> programs, string vendor)
+    {
+        string[] names = vendor == "AMD" ? new[] { "AMD Chipset Software", "AMD_Chipset_Drivers" }
+                       : vendor == "Intel" ? new[] { "Intel(R) Chipset Device Software", "Intel Chipset Device Software" } : Array.Empty<string>();
+        foreach (var n in names)
+            if (programs.FirstOrDefault(p => p.Name.Equals(n, StringComparison.OrdinalIgnoreCase)) is { Version: { Length: > 0 } v }) return v;
+        return null;
+    }
+
+    /// <summary>Link do instalador de chipset na página da AMD (o mesmo pacote serve para todos os Ryzen de AM4 e AM5).</summary>
+    internal static string? AmdChipsetUrl(string html) =>
+        Regex.Match(html, @"https://drivers\.amd\.com/drivers/amd_chipset_software_([\d.]+)\.exe", RegexOptions.IgnoreCase) is { Success: true } m ? m.Value : null;
+
+    /// <summary>a mais nova que b? Compara número a número (8.11 &gt; 8.09).</summary>
+    internal static bool IsNewer(string a, string b) =>
+        Version.TryParse(a, out var va) && Version.TryParse(b, out var vb) && va > vb;
+
+    public static async Task CheckChipsetAsync(ChipsetStatus c, CancellationToken ct)
+    {
+        if (c.Vendor == "Intel")
+        {
+            c.Message = (c.Installed.Length > 0 ? $"Intel Chipset Device Software {c.Installed} instalado. " : "") +
+                        "Na Intel, o pacote de chipset só dá nome às peças no Windows e não muda o desempenho. " +
+                        "Atualizações de chipset vêm pelo Assistente de Drivers e Suporte da Intel ou pelo site da placa-mãe.";
+            return;
+        }
+        if (c.Vendor != "AMD") { c.Message = "Processador não reconhecido: confira o chipset no site da placa-mãe."; return; }
+        try
+        {
+            using var req = new HttpRequestMessage(HttpMethod.Get, AmdChipsetPage);
+            req.Headers.Referrer = new Uri("https://www.amd.com/");
+            using var resp = await Http.SendAsync(req, ct);
+            string? url = AmdChipsetUrl(await resp.Content.ReadAsStringAsync(ct));
+            if (url == null) { c.Message = AmdChipsetText(c.Installed, ""); return; }
+            c.DownloadUrl = url;
+            c.Latest = Regex.Match(url, @"software_([\d.]+)\.exe").Groups[1].Value;
+        }
+        catch (OperationCanceledException) { throw; }
+        catch { }
+        c.Message = AmdChipsetText(c.Installed, c.Latest);
+    }
+
+    internal static string AmdChipsetText(string installed, string latest)
+    {
+        const string why = "Nos Ryzen, ele traz o plano de energia certo e a divisão de tarefas entre os núcleos: sem ele (ou muito antigo) aparecem engasgos.";
+        if (latest.Length == 0)
+            return (installed.Length > 0 ? $"AMD Chipset Software {installed} instalado. " : "AMD Chipset Software não instalado. ") +
+                   "Não deu para consultar a versão mais nova no site da AMD: use ABRIR PÁGINA DA AMD.";
+        if (installed.Length == 0) return $"O driver de chipset da AMD não está instalado. {why} Versão atual: {latest}.";
+        if (IsNewer(latest, installed)) return $"Chipset AMD {installed} instalado; a AMD já tem o {latest}. {why}";
+        return $"Chipset AMD em dia ({installed}).";
     }
 
     // ------------------------------------------------------------------ Placa-mãe
