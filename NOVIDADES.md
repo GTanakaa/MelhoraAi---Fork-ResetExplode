@@ -7,6 +7,10 @@
 - **Modo jogo automático:** o perfil do jogo (prioridade e plano Alto desempenho) é aplicado quando ele abre por qualquer
   caminho (Steam, atalho ou o app) e desfeito quando fecha.
 
+**MELHORA OTIMIZA**
+- **O que está pesando agora:** mede todos os programas por 3 s (processador, disco e memória), explica cada um em
+  português e oferece fechar ou tirar da inicialização do Windows.
+
 **Em segundo plano**
 - **Ícone perto do relógio:** fechar no X esconde o app; escondido ele fica leve (sem ler sensores nem medir FPS).
   Menu com Modo jogo, Alertas, Iniciar com o Windows e Sair.

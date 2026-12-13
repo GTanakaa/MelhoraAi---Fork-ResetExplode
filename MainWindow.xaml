@@ -2375,6 +2375,68 @@
                             </Grid>
                         </Border>
 
+                        <!-- O que está pesando agora -->
+                        <Border Style="{StaticResource CardBorder}" Margin="0,0,0,14">
+                            <StackPanel>
+                                <Grid Margin="0,0,0,6">
+                                    <TextBlock Text="O QUE ESTÁ PESANDO AGORA" Style="{StaticResource Label}"/>
+                                    <Button x:Name="BtnHeavy" Style="{StaticResource OutlineButton}" Content="MEDIR DE NOVO" Padding="10,4" FontSize="11"
+                                            HorizontalAlignment="Right" VerticalAlignment="Top" Click="BtnHeavy_Click"/>
+                                </Grid>
+                                <TextBlock Foreground="{DynamicResource Faint}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,10">
+                                    Mede todos os programas por 3 segundos, como o Gerenciador de Tarefas: processador, leitura e gravação no disco e memória.
+                                    Processador em % do PC inteiro.
+                                </TextBlock>
+                                <TextBlock x:Name="HeavySummary" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                                <ItemsControl x:Name="HeavyList">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="0,8">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="64"/>
+                                                        <ColumnDefinition Width="84"/>
+                                                        <ColumnDefinition Width="74"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <StackPanel Margin="0,0,16,0">
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis"/>
+                                                            <Border BorderBrush="{DynamicResource Fg}" BorderThickness="1" Padding="5,0" Margin="8,0,0,0" VerticalAlignment="Center"
+                                                                    Visibility="{Binding Heavy, Converter={StaticResource BoolVis}}">
+                                                                <TextBlock Text="PESADO" FontSize="10" FontWeight="SemiBold"/>
+                                                            </Border>
+                                                        </StackPanel>
+                                                        <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource Faint}" FontSize="11" TextWrapping="Wrap"/>
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding CpuText}" FontFamily="{StaticResource Mono}" HorizontalAlignment="Right"/>
+                                                        <TextBlock Text="processador" Foreground="{DynamicResource Faint}" FontSize="10" HorizontalAlignment="Right"/>
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding IoText}" FontFamily="{StaticResource Mono}" HorizontalAlignment="Right"/>
+                                                        <TextBlock Text="disco" Foreground="{DynamicResource Faint}" FontSize="10" HorizontalAlignment="Right"/>
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Column="3" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding MemText}" FontFamily="{StaticResource Mono}" HorizontalAlignment="Right"/>
+                                                        <TextBlock Text="memória" Foreground="{DynamicResource Faint}" FontSize="10" HorizontalAlignment="Right"/>
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
+                                                        <Button Style="{StaticResource OutlineButton}" Content="NÃO ABRIR COM O WINDOWS" Padding="8,4" FontSize="10" Margin="0,0,6,0"
+                                                                Tag="{Binding}" Click="HeavyStartup_Click" Visibility="{Binding CanDisableStartup, Converter={StaticResource BoolVis}}"/>
+                                                        <Button Style="{StaticResource OutlineButton}" Content="FECHAR" Padding="8,4" FontSize="10"
+                                                                Tag="{Binding}" Click="HeavyClose_Click" Visibility="{Binding CanClose, Converter={StaticResource BoolVis}}"/>
+                                                    </StackPanel>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock x:Name="HeavyResult" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                            </StackPanel>
+                        </Border>
+
                         <!-- Limpeza de disco -->
                         <Border Style="{StaticResource CardBorder}" Margin="0,0,0,14">
                             <StackPanel>

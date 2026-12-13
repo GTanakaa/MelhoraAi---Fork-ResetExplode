@@ -32,7 +32,7 @@ public sealed record CloseResult(List<string> Closed, List<string> NotClosed);
 public static class Optimizer
 {
     /// <summary>Processos que nunca aparecem na lista (sistema, segurança, drivers, o próprio app).</summary>
-    private static readonly HashSet<string> Protected = new(StringComparer.OrdinalIgnoreCase)
+    internal static readonly HashSet<string> Protected = new(StringComparer.OrdinalIgnoreCase)
     {
         "System", "Idle", "Registry", "smss", "csrss", "wininit", "winlogon", "services", "lsass", "lsaiso", "svchost",
         "dwm", "explorer", "fontdrvhost", "sihost", "ctfmon", "taskhostw", "RuntimeBroker", "StartMenuExperienceHost",

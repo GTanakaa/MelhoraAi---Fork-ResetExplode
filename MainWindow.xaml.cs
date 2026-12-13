@@ -919,6 +919,7 @@ public partial class MainWindow : Window
         RefreshApps();
         UpdateRamStatus();
         _ = InitCleanAsync();
+        _ = MeasureHeavyAsync();
     }
 
     private void UpdateRamStatus()
