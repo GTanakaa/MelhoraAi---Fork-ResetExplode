@@ -25,5 +25,28 @@ internal static class Relatorio
             T.Assert(!text.Contains("192.168.") && !text.Contains("fe80"), "IP no relatório");
             T.Assert(text.Contains("26300") && text.Contains("300 Mbps"));
         }
+
+        // Limpeza final do texto: pega o dado venha de onde vier, sem estragar números de versão.
+        T.Assert(ReportBuilder.Scrub(@"C:\Users\João\Jogos", ["João"]) == @"C:\Users\[removido]\Jogos", "usuário no caminho");
+        T.Assert(!ReportBuilder.Scrub(System.Net.WebUtility.HtmlEncode("pasta de João"), ["João"]).Contains("Jo"), "usuário com acento no HTML");
+        T.Assert(ReportBuilder.Scrub("Joãozinho", ["João"]) == "Joãozinho", "palavra maior fica");
+        T.Assert(ReportBuilder.Scrub("ip 192.168.0.10 e 192.168.0.100", ["192.168.0.10"]) == "ip [removido] e 192.168.0.100", "IP exato");
+        T.Assert(ReportBuilder.Scrub("driver 1.192.168.0.10", ["192.168.0.10"]) == "driver 1.192.168.0.10", "versão intacta");
+        T.Assert(ReportBuilder.Scrub("PC gamer", ["PC"]) == "PC gamer", "segredo curto demais é ignorado");
+
+        // Relatório real com o Checkup: nada deste PC sobra, mesmo escondido num campo de nome inocente.
+        var secrets = ReportBuilder.Secrets();
+        T.Assert(secrets.Contains(Environment.MachineName) && secrets.Contains(Environment.UserName), "segredos do PC");
+        var full = new ReportData
+        {
+            System = [new ReportNode("Pasta", Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) + " em " + Environment.MachineName, null)],
+            Checkup = { new CheckFinding(false, "Plano de energia", "Equilibrado") },
+        };
+        foreach (var text in new[] { ReportBuilder.Html(full), ReportBuilder.Json(full) }.Select(x => ReportBuilder.Scrub(x, secrets)))
+        {
+            foreach (var s in secrets.Where(s => s.Length >= 3))
+                T.Assert(!System.Text.RegularExpressions.Regex.IsMatch(text, $@"(?<![\w.]){System.Text.RegularExpressions.Regex.Escape(s)}(?![\w]|\.\d)", System.Text.RegularExpressions.RegexOptions.IgnoreCase), "sobrou no relatório: um dado deste PC");
+            T.Assert(text.Contains("Plano de energia") && text.Contains("ATENÇÃO"), "Checkup no relatório");
+        }
     }
 }

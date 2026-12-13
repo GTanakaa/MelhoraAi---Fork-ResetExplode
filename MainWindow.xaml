@@ -656,7 +656,7 @@
                         </StackPanel>
                         <Button x:Name="BtnReport" Style="{StaticResource OutlineButton}" Content="EXPORTAR RELATÓRIO" Padding="16,9"
                                 HorizontalAlignment="Right" VerticalAlignment="Top" Click="BtnReport_Click"
-                                ToolTip="Salva um relatório (HTML ou JSON) com sistema, RAM, discos, GPU, sensores e benchmarks. Números de série são omitidos."/>
+                                ToolTip="Salva um relatório (HTML ou JSON) com Checkup, sistema, RAM, discos, GPU, sensores e benchmarks. Sem nome do PC, usuário, IP, MAC ou números de série."/>
                     </Grid>
                     <Grid Grid.Row="1">
                         <Grid.ColumnDefinitions>
@@ -2788,12 +2788,15 @@
                 <ScrollViewer x:Name="PageCheckup" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="36,30,36,30">
                         <Grid Margin="0,0,0,20">
-                            <StackPanel Margin="0,0,190,0">
+                            <StackPanel Margin="0,0,380,0">
                                 <TextBlock Text="CHECKUP" Style="{StaticResource H1}"/>
                                 <TextBlock Text="Configurações que realmente custam desempenho, numa tela só · só lê, não altera nada" Style="{StaticResource Sub}" TextWrapping="Wrap"/>
                             </StackPanel>
-                            <Button x:Name="BtnCheckupScan" Style="{StaticResource PrimaryButton}" Content="ATUALIZAR" Padding="20,9"
-                                    HorizontalAlignment="Right" VerticalAlignment="Top" Click="BtnCheckupScan_Click"/>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+                                <Button Style="{StaticResource OutlineButton}" Content="EXPORTAR RELATÓRIO" Padding="16,9" Margin="0,0,10,0" Click="BtnReport_Click"
+                                        ToolTip="Salva um relatório (HTML ou JSON) com o Checkup e o hardware, para mandar a quem vai ajudar. Sem nome do PC, usuário, IP, MAC ou números de série."/>
+                                <Button x:Name="BtnCheckupScan" Style="{StaticResource PrimaryButton}" Content="ATUALIZAR" Padding="20,9" Click="BtnCheckupScan_Click"/>
+                            </StackPanel>
                         </Grid>
                         <Border Style="{StaticResource CardBorder}">
                             <StackPanel>

@@ -24,6 +24,7 @@ public sealed class ReportData
     public List<ReportDisk> Network { get; init; } = new();
     public List<ReportSensor> Sensors { get; init; } = new();
     public List<ReportBench> Benchmarks { get; init; } = new();
+    public List<CheckFinding> Checkup { get; init; } = new();
 }
 
 /// <summary>
@@ -38,6 +39,47 @@ public static class ReportBuilder
     private static readonly Regex Address = new(@"\s*\((?:\d{1,3}(?:\.\d{1,3}){3}|[0-9a-f]*:[0-9a-f:]+)\)", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     public static bool IsPrivate(string label) => PrivateLabel.IsMatch(label);
+
+    /// <summary>
+    /// Rede de segurança depois do filtro por rótulo: tira do texto final qualquer ocorrência dos dados deste PC
+    /// (nome do computador, usuário, endereços IP e MAC), venha de onde vier (ex.: um caminho C:\Users\nome).
+    /// </summary>
+    public static string Scrub(string text, IEnumerable<string> secrets)
+    {
+        // O HTML grava acentos como &#227;: procura também essa forma.
+        foreach (var s in secrets.Where(s => s.Length >= 3).SelectMany(s => new[] { s, WebUtility.HtmlEncode(s) })
+                                 .Distinct(StringComparer.OrdinalIgnoreCase).OrderByDescending(s => s.Length))
+            text = Regex.Replace(text, $@"(?<![\w.]){Regex.Escape(s)}(?![\w]|\.\d)", "[removido]", RegexOptions.IgnoreCase);
+        return text;
+    }
+
+    /// <summary>Os dados que identificam este PC e nunca podem ir no relatório.</summary>
+    public static List<string> Secrets()
+    {
+        var list = new List<string> { Environment.MachineName, Environment.UserName, Environment.UserDomainName };
+        try
+        {
+            foreach (var nic in System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces())
+            {
+                string mac = nic.GetPhysicalAddress().ToString();
+                if (mac.Length == 12 && mac.Any(c => c != '0'))
+                {
+                    list.Add(mac);
+                    list.Add(string.Join("-", Enumerable.Range(0, 6).Select(i => mac.Substring(i * 2, 2))));
+                    list.Add(string.Join(":", Enumerable.Range(0, 6).Select(i => mac.Substring(i * 2, 2))));
+                }
+                foreach (var a in nic.GetIPProperties().UnicastAddresses)
+                {
+                    if (IPAddress.IsLoopback(a.Address)) continue;
+                    list.Add(a.Address.ToString());
+                    a.Address.ScopeId = 0;
+                    list.Add(a.Address.ToString().Split('%')[0]);
+                }
+            }
+        }
+        catch { }
+        return list;
+    }
 
     /// <summary>Métricas sem itens privados; endereços entre parênteses no nome (ex.: "Roteador (192.168.0.1)") são tirados.</summary>
     public static List<KeyValuePair<string, string>> Safe(IEnumerable<KeyValuePair<string, string>> metrics) =>
@@ -68,6 +110,7 @@ public static class ReportBuilder
         rede = d.Network.Select(x => new { x.Name, x.Details, estado = x.Verdict, x.Reasons, metricas = x.Metrics.ToDictionary(m => m.Key, m => m.Value) }),
         sensores = d.Sensors,
         benchmarks = d.Benchmarks,
+        checkup = d.Checkup.Select(c => new { estado = State(c.Ok), c.Title, c.Detail }),
     }, new JsonSerializerOptions { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
 
     private static void Section(StringBuilder sb, string title, List<ReportDisk> items)
@@ -91,6 +134,8 @@ public static class ReportBuilder
         sb.Append("</section>");
     }
 
+    private static string State(bool? ok) => ok switch { true => "OK", false => "ATENÇÃO", null => "INFO" };
+
     private static string E(string? s) => WebUtility.HtmlEncode(s ?? "");
 
     public static string Html(ReportData d)
@@ -104,9 +149,17 @@ public static class ReportBuilder
         sb.Append($"<div><h1>MELHORA AÍ</h1><p class=\"sub\">Relatório de hardware · {d.Date:dd/MM/yyyy HH:mm}");
         if (d.AppVersion.Length > 0) sb.Append($" · v{E(d.AppVersion)}");
         sb.Append("</p></div></header>");
-        sb.Append("<p class=\"note\">Sem dados pessoais: nome do computador, números de série e endereços de rede ficam fora deste relatório.</p>");
+        sb.Append("<p class=\"note\">Sem dados pessoais: nome do computador, nome do usuário, números de série e endereços de rede (IP e MAC) ficam fora deste relatório.</p>");
 
         // Resumo dos discos no topo (o que mais interessa de imediato)
+        if (d.Checkup.Count > 0)
+        {
+            sb.Append("<section><h2>Checkup</h2><div class=\"card\"><table>");
+            foreach (var c in d.Checkup)
+                sb.Append($"<tr><td class=\"k\"><span class=\"badge {(c.Ok == false ? "bad" : "ok")}\">{State(c.Ok)}</span></td><td><b>{E(c.Title)}</b><br><span class=\"muted\">{E(c.Detail)}</span></td></tr>");
+            sb.Append("</table></div></section>");
+        }
+
         Section(sb, "Saúde dos discos", d.Disks);
         Section(sb, "Bateria e energia", d.Power);
         Section(sb, "Teste de rede", d.Network);

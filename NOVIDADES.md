@@ -19,6 +19,11 @@
 - **Driver de chipset:** nos Ryzen, compara o AMD Chipset Software instalado com o do site da AMD e baixa o novo
   (assinatura da AMD conferida, ponto de restauração). Na Intel, explica e abre o assistente oficial.
 
+**Relatório do PC**
+- **Exportar relatório também no Checkup:** o arquivo (HTML ou JSON) agora traz o resultado do Checkup junto com o hardware,
+  para mandar a quem vai ajudar. Nome do PC, nome do usuário, IP, MAC e números de série nunca entram: além do filtro,
+  o texto final é conferido e qualquer um desses dados que aparecer vira [removido].
+
 **Reparar o Windows**
 - **Mais fácil de achar:** atalho no Checkup e no Otimizar para o reparo (DISM e SFC).
 - **Limpar componentes:** novo botão que apaga as versões antigas de partes do Windows já substituídas por atualizações

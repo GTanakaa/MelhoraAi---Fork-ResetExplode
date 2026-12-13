@@ -190,8 +190,10 @@ public partial class MainWindow
 
     // ================= Relatório exportável =================
 
+    // Usado pelo botão da página Sistema e pelo do Checkup.
     private async void BtnReport_Click(object sender, RoutedEventArgs e)
     {
+        var btn = (Button)sender;
         var dlg = new Microsoft.Win32.SaveFileDialog
         {
             Title = "Exportar relatório",
@@ -203,8 +205,8 @@ public partial class MainWindow
         string path = dlg.FileName;
         bool json = string.Equals(Path.GetExtension(path), ".json", StringComparison.OrdinalIgnoreCase);
 
-        BtnReport.IsEnabled = false;
-        BtnReport.Content = "GERANDO…";
+        btn.IsEnabled = false;
+        btn.Content = "GERANDO…";
         try
         {
             // Dados que vivem na interface são copiados aqui (thread da tela); a leitura dos discos roda em segundo plano.
@@ -228,7 +230,9 @@ public partial class MainWindow
             if (_lastNet != null)
                 data.Network.AddRange(_lastNet.Select(ReportBuilder.ToDisk));
 
-            string text = json ? ReportBuilder.Json(data) : ReportBuilder.Html(data);
+            data.Checkup.AddRange(await Task.Run(PerfCheckup.Run));
+
+            string text = ReportBuilder.Scrub(json ? ReportBuilder.Json(data) : ReportBuilder.Html(data), ReportBuilder.Secrets());
             await File.WriteAllTextAsync(path, text, new UTF8Encoding(true));
 
             SystemSub.Text = $"Relatório salvo em {path}";
@@ -240,8 +244,8 @@ public partial class MainWindow
         }
         finally
         {
-            BtnReport.Content = "EXPORTAR RELATÓRIO";
-            BtnReport.IsEnabled = true;
+            btn.Content = "EXPORTAR RELATÓRIO";
+            btn.IsEnabled = true;
         }
     }
 
