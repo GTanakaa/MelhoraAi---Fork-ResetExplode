@@ -22,11 +22,20 @@ var tests = new (string Name, Action Run)[]
     ("Seguranca", Seguranca.Run),
     ("IniciarComWindows", IniciarComWindows.Run),
 };
+// O app usa o formato do Windows (vírgula decimal, datas dd/MM) e os textos esperados aqui são do Windows em português;
+// a máquina do GitHub é em inglês
+System.Globalization.CultureInfo.DefaultThreadCurrentCulture = System.Globalization.CultureInfo.CurrentCulture = new("pt-BR");
 int failed = 0;
 foreach (var (name, run) in tests)
 {
     try { run(); Console.WriteLine($"ok     {name}"); }
-    catch (Exception ex) { failed++; Console.WriteLine($"FALHOU {name}: {ex.Message}\n{ex.StackTrace}"); }
+    catch (Exception ex)
+    {
+        failed++;
+        Console.WriteLine($"FALHOU {name}: {ex.Message}\n{ex.StackTrace}");
+        // no GitHub vira um aviso visível na página da execução, sem precisar abrir o log
+        if (Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == "true") Console.WriteLine($"::error::{name}: {ex.Message.ReplaceLineEndings(" ")}");
+    }
 }
 Console.WriteLine(failed == 0 ? $"Todos os {tests.Length} grupos passaram." : $"{failed} grupo(s) falharam.");
 return failed == 0 ? 0 : 1;
