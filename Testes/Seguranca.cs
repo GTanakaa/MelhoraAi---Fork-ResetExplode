@@ -53,5 +53,10 @@ internal static class Seguranca
         T.Assert(string.Join(",", st.TweakBackup.Keys.OrderBy(k => k)) == "falha,falha.x,okx", string.Join(",", st.TweakBackup.Keys));
         // 5) temporários: 7 dias
         T.Assert(DiskCleaner.Categories().First(c => c.Key == "temp").MinAge == TimeSpan.FromDays(7));
+
+        // limpeza das extrações antigas: só dentro de %TEMP%\.net ou da pasta protegida, nunca em outro lugar
+        T.Assert(ResetExplode.Program.IsExtractionRoot(Path.Combine(Path.GetTempPath(), ".net")) && ResetExplode.Program.IsExtractionRoot(Path.Combine(Path.GetTempPath(), ".net") + "\\"));
+        T.Assert(ResetExplode.Program.IsExtractionRoot(AutoStart.ExtractDir) && AutoStart.ExtractDir.StartsWith(AutoStart.SecureDir));
+        T.Assert(!ResetExplode.Program.IsExtractionRoot(Path.GetTempPath()) && !ResetExplode.Program.IsExtractionRoot(AutoStart.SecureDir) && !ResetExplode.Program.IsExtractionRoot(@"C:\"));
     }
 }

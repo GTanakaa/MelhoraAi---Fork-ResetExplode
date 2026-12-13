@@ -20,6 +20,8 @@ public static class AutoStart
     /// </summary>
     public static string SecureDir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "MelhoraAi");
     public static string SecureExe => Path.Combine(SecureDir, "MelhoraAi.exe");
+    /// <summary>Onde a cópia protegida extrai as DLLs da parte gráfica (veja Program).</summary>
+    public static string ExtractDir => Path.Combine(SecureDir, "cache");
 
     public static bool IsEnabled() => File.Exists(TaskFile);
 
@@ -96,7 +98,10 @@ public static class AutoStart
         string? err = SchTasks($"/Delete /TN \"{taskName}\" /F");
         // a cópia protegida só servia à tarefa (se for ela que está aberta, fica: o Windows não deixa apagar um .exe em uso)
         if (err == null && Environment.ProcessPath is string me && !IsSecureCopy(me))
+        {
             try { File.Delete(SecureExe); } catch { }
+            try { Directory.Delete(ExtractDir, true); } catch { }
+        }
         return err;
     }
 

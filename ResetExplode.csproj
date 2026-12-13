@@ -16,6 +16,8 @@
     <!-- Sempre otimizado: o RESET BENCH e os stress tests precisam do JIT otimizado também em Debug -->
     <Optimize>true</Optimize>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- Program.Main: decide de onde vêm as DLLs extraídas antes de abrir o WPF -->
+    <StartupObject>ResetExplode.Program</StartupObject>
     <!-- Testes\ é outro projeto (rodar: dotnet run, dentro dela): não entra no .exe -->
     <DefaultItemExcludes>$(DefaultItemExcludes);Testes\**</DefaultItemExcludes>
   </PropertyGroup>

@@ -44,6 +44,8 @@ public partial class App : Application
             return;
         }
         base.OnStartup(e);
+        // depois que a parte gráfica carregou: apaga extrações de versões antigas
+        _ = Task.Run(async () => { await Task.Delay(TimeSpan.FromSeconds(30)); Program.CleanOldExtractions(); });
         var w = new MainWindow();
         if (e.Args.Contains("--tray")) w.StartInTray(); // aberto pelo Windows: só o ícone perto do relógio
         else w.Show();

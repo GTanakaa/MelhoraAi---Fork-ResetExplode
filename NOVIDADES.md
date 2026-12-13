@@ -18,7 +18,9 @@
   aviso baixa o .exe novo, confere o SHA-256 publicado aqui e reabre o app já atualizado. Para procurar na hora, clique
   na versão no rodapé do menu ou em "Procurar atualização" no ícone perto do relógio.
 - **Segurança:** configurações gravadas sem risco de corromper (com cópia anterior para recuperar); o SDK da Corsair e os
-  instaladores de driver ficam em C:\Program Files\MelhoraAi; DLLs do Windows e da NVIDIA só são carregadas da System32.
+  instaladores de driver ficam em C:\Program Files\MelhoraAi; DLLs do Windows e da NVIDIA só são carregadas da System32. Aberto pelo Windows ou
+  pela atualização, o app extrai seus componentes gráficos em C:\Program Files\MelhoraAi\cache, não no %TEMP%; extrações
+  de versões antigas (~30 MB cada) são apagadas.
 - **Tempo de inicialização (Inicialização):** quanto o Windows leva para ligar (até a área de trabalho e até ficar livre) e
   quais programas, serviços e drivers ele registrou demorando mais que o normal; os programas aparecem marcados na lista.
 - **Histórico de temperatura (Painel):** gráfico de 24 h, 7 ou 30 dias do processador e da placa de vídeo, picos, tempo
