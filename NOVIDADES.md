@@ -19,6 +19,10 @@
 - **Driver de chipset:** nos Ryzen, compara o AMD Chipset Software instalado com o do site da AMD e baixa o novo
   (assinatura da AMD conferida, ponto de restauração). Na Intel, explica e abre o assistente oficial.
 
+**Checkup**
+- **Escolher os Hz do monitor:** quando um monitor está abaixo da taxa máxima, o aviso tem o botão ESCOLHER Hz com as
+  taxas que ele aceita. Depois de trocar, o Windows pergunta se quer manter; sem resposta, volta sozinho em 15 s.
+
 **Drivers**
 - **BIOS desatualizada:** o card da placa-mãe mostra a idade da BIOS e avisa a partir de 1 ano, com o passo a passo
   seguro. O botão abre direto a página da BIOS da sua placa (MSI e ASRock) ou a busca do modelo (ASUS e Gigabyte).

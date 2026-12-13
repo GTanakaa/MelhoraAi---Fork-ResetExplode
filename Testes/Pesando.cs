@@ -54,7 +54,7 @@ internal static class Pesando
             List<HeavyApp> apps; double total; HeavyApp? ps; int tries = 0;
             do // até 3 medições: outro programa pesado no momento pode tirar o teste da lista dos mais pesados
             {
-                (apps, total) = HeavyApps.Measure(TimeSpan.FromSeconds(2));
+                (apps, total) = HeavyApps.Measure(TimeSpan.FromSeconds(2), top: 1000); // sem corte: compilação em segundo plano lota os 8 primeiros
                 ps = apps.FirstOrDefault(h => h.Name.Equals("powershell", StringComparison.OrdinalIgnoreCase));
             } while (++tries < 3 && !(ps != null && ps.CpuPct > one * 0.6 && ps.CpuPct < one * 1.4));
             T.Assert(ps != null && ps.CpuPct > one * 0.6 && ps.CpuPct < one * 1.4, $"powershell {ps?.CpuPct:0.0}% (esperado ~{one:0})");

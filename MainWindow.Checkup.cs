@@ -33,6 +33,7 @@ public partial class MainWindow
             {
                 case "tweak": await ApplyTweakFix(arg); break;
                 case "nav": if (FindName(arg) is System.Windows.Controls.RadioButton nav) nav.IsChecked = true; break;
+                case "hz": ShowHzMenu((FrameworkElement)sender, arg); break;
                 case "uri": Process.Start(new ProcessStartInfo(arg) { UseShellExecute = true }); break;
                 case "pagefile": await ApplyPageFileAuto(finding); break;
                 case "bios":
@@ -42,6 +43,42 @@ public partial class MainWindow
         }
         catch (Exception ex) { MessageBox.Show($"Não foi possível: {ex.Message}", finding.Title, MessageBoxButton.OK, MessageBoxImage.Warning); }
     }
+
+    // Lista as taxas que o monitor aceita na resolução atual; a pessoa escolhe.
+    private void ShowHzMenu(FrameworkElement anchor, string device)
+    {
+        var d = PerfCheckup.DisplayInfo().FirstOrDefault(x => x.Device == device);
+        if (d?.Rates is not { Length: > 0 } rates) { RunCheckup(); return; }
+        var menu = new System.Windows.Controls.ContextMenu { PlacementTarget = anchor, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
+        foreach (int hz in rates)
+        {
+            var item = new System.Windows.Controls.MenuItem
+            {
+                Header = $"{hz} Hz" + (hz == d.Hz ? "  (atual)" : hz == d.MaxHz ? "  (máximo)" : ""),
+                IsEnabled = hz != d.Hz,
+            };
+            item.Click += (_, _) => ApplyHz(d, hz);
+            menu.Items.Add(item);
+        }
+        menu.IsOpen = true;
+    }
+
+    private void ApplyHz(DisplayInfo d, int hz)
+    {
+        string? err = PerfCheckup.SetRefresh(d.Device, hz);
+        if (err != null) { MessageBox.Show($"Não foi possível usar {hz} Hz: {err}.", "Taxa de atualização", MessageBoxButton.OK, MessageBoxImage.Warning); return; }
+        // Se a tela ficar preta a pessoa não consegue responder: sem resposta em 15 s, volta sozinho.
+        int answer = MessageBoxTimeout(new System.Windows.Interop.WindowInteropHelper(this).Handle,
+            $"O monitor agora está em {hz} Hz.\n\nManter? Se a tela ficou estranha ou preta, não faça nada: volta para {d.Hz} Hz em 15 segundos.",
+            "Taxa de atualização", 0x4 | 0x20 | 0x40000, 0, 15000); // Sim/Não, pergunta, sempre na frente
+        if (answer == 6) LogChange($"monitor {d.Hz} → {hz} Hz");
+        else PerfCheckup.SetRefresh(d.Device, d.Hz);
+        RunCheckup();
+    }
+
+    // MessageBox com tempo limite (user32; usado pelo próprio Windows). Sem resposta devolve 32000.
+    [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode, EntryPoint = "MessageBoxTimeoutW")]
+    private static extern int MessageBoxTimeout(IntPtr hwnd, string text, string caption, uint type, ushort lang, int ms);
 
     private async Task ApplyPageFileAuto(CheckFinding finding)
     {

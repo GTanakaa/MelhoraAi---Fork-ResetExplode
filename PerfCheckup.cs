@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 namespace ResetExplode;
 
 /// <summary>Um monitor ligado à área de trabalho: frequência atual e a maior disponível na mesma resolução.</summary>
-public sealed record DisplayInfo(string Adapter, int Width, int Height, int Hz, int MaxHz)
+public sealed record DisplayInfo(string Adapter, int Width, int Height, int Hz, int MaxHz, string Device = "", int[]? Rates = null)
 {
     private static readonly string[] VirtualHints = ["Parsec", "Virtual", "Sunshine", "SudoMaker", "IddSample", "Indirect", "Remote", "Spacedesk"];
     public bool IsVirtual => VirtualHints.Any(h => Adapter.Contains(h, StringComparison.OrdinalIgnoreCase));
@@ -97,9 +97,10 @@ public static class PerfCheckup
                 yield return new(null, $"Tela virtual ({d.Adapter})", $"{name}. É de acesso remoto/streaming: segue o monitor do aparelho que conecta.");
             else if (d.MaxHz > d.Hz)
                 yield return new(false, $"Monitor abaixo da frequência máxima ({d.Hz} de {d.MaxHz} Hz)",
-                                 $"{name}. Aumente em Configurações · Sistema · Tela · Tela avançada · Taxa de atualização. Se não aparecer, troque o cabo (DisplayPort ou HDMI 2.0+). " +
+                                 $"{name}. Mais Hz deixa a imagem mais fluida em jogos e no dia a dia. Escolha a taxa abaixo (o Windows pergunta se quer manter e volta sozinho em 15 s). " +
+                                 "Se a taxa que você espera não aparecer, troque o cabo (DisplayPort ou HDMI 2.0+). " +
                                  "Se este PC é host de Parsec/Moonlight/Steam Link, o app de streaming pode ter ajustado para a tela do aparelho cliente: aí está certo.")
-                             { FixLabel = "ABRIR TELA", Fix = "uri:ms-settings:display-advanced" };
+                             { FixLabel = d.Device.Length > 0 ? "ESCOLHER Hz" : "ABRIR TELA", Fix = d.Device.Length > 0 ? "hz:" + d.Device : "uri:ms-settings:display-advanced" };
             else
                 yield return new(true, $"Monitor na frequência máxima ({d.Hz} Hz)", name);
         }
@@ -126,15 +127,31 @@ public static class PerfCheckup
             if ((dev.StateFlags & AttachedToDesktop) == 0) continue;
             var cur = new DEVMODE { dmSize = (short)Marshal.SizeOf<DEVMODE>() };
             if (!EnumDisplaySettings(dev.DeviceName, EnumCurrentSettings, ref cur)) continue;
-            int max = cur.dmDisplayFrequency;
+            var rates = new SortedSet<int> { cur.dmDisplayFrequency };
             var m = new DEVMODE { dmSize = (short)Marshal.SizeOf<DEVMODE>() };
             for (int n = 0; EnumDisplaySettings(dev.DeviceName, n, ref m); n++)
-                if (m.dmPelsWidth == cur.dmPelsWidth && m.dmPelsHeight == cur.dmPelsHeight && m.dmDisplayFrequency > max)
-                    max = m.dmDisplayFrequency;
-            list.Add(new(dev.DeviceString, cur.dmPelsWidth, cur.dmPelsHeight, cur.dmDisplayFrequency, max));
+                if (m.dmPelsWidth == cur.dmPelsWidth && m.dmPelsHeight == cur.dmPelsHeight && m.dmDisplayFrequency > 1) // 0 e 1 = "padrão do hardware"
+                    rates.Add(m.dmDisplayFrequency);
+            list.Add(new(dev.DeviceString, cur.dmPelsWidth, cur.dmPelsHeight, cur.dmDisplayFrequency, rates.Max, dev.DeviceName, rates.Reverse().ToArray()));
         }
         return list;
     }
+
+    /// <summary>Troca só a taxa de atualização do monitor, mantendo a resolução. null = deu certo; senão, o motivo.</summary>
+    public static string? SetRefresh(string device, int hz)
+    {
+        var cur = new DEVMODE { dmSize = (short)Marshal.SizeOf<DEVMODE>() };
+        if (!EnumDisplaySettings(device, EnumCurrentSettings, ref cur)) return "monitor não encontrado";
+        cur.dmDisplayFrequency = hz;
+        cur.dmFields = DmPelsWidth | DmPelsHeight | DmDisplayFrequency;
+        int r = ChangeDisplaySettingsEx(device, ref cur, IntPtr.Zero, CdsUpdateRegistry, IntPtr.Zero);
+        return r switch { 0 => null, 1 => "o Windows pede reiniciar para aplicar", -2 => "o monitor não aceita essa taxa", _ => $"o Windows recusou (código {r})" };
+    }
+
+    private const int DmPelsWidth = 0x80000, DmPelsHeight = 0x100000, DmDisplayFrequency = 0x400000, CdsUpdateRegistry = 0x1;
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern int ChangeDisplaySettingsEx(string deviceName, ref DEVMODE devMode, IntPtr hwnd, int flags, IntPtr lParam);
 
     private const int EnumCurrentSettings = -1;
     private const int AttachedToDesktop = 0x1;
