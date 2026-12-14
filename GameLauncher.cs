@@ -112,6 +112,7 @@ public static class GameLauncher
     /// <summary>Ativa o Alto desempenho (alguns PCs vêm sem o plano listado: duplicar o modelo padrão o recria com o mesmo GUID). Devolve o plano anterior para restaurar, ou null se já estava nele (nada a desfazer).</summary>
     internal static string? EnterHighPerf()
     {
+        if (X3dCheck.DualCcd) return null; // Ryzen X3D de dois CCDs precisa do Equilibrado
         string? old = ActiveScheme();
         if (string.Equals(old, HighPerformance, StringComparison.OrdinalIgnoreCase)) return null;
         if (!PowerCfg("/list").Contains(HighPerformance, StringComparison.OrdinalIgnoreCase))

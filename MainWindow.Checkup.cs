@@ -36,6 +36,7 @@ public partial class MainWindow
                 case "hz": ShowHzMenu((FrameworkElement)sender, arg); break;
                 case "uri": Process.Start(new ProcessStartInfo(arg) { UseShellExecute = true }); break;
                 case "pagefile": await ApplyPageFileAuto(finding); break;
+                case "x3dplan": await ApplyBalancedPlan(finding); break;
                 case "bios":
                     MessageBox.Show(RamCheck.BiosGuide(arg, OcCheck.Motherboard().Maker), finding.Title, MessageBoxButton.OK, MessageBoxImage.Information);
                     break;
@@ -79,6 +80,19 @@ public partial class MainWindow
     // MessageBox com tempo limite (user32; usado pelo próprio Windows). Sem resposta devolve 32000.
     [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode, EntryPoint = "MessageBoxTimeoutW")]
     private static extern int MessageBoxTimeout(IntPtr hwnd, string text, string caption, uint type, ushort lang, int ms);
+
+    private async Task ApplyBalancedPlan(CheckFinding finding)
+    {
+        if (MessageBox.Show("O plano de energia volta para o Equilibrado, o recomendado pela AMD para este Ryzen X3D. Vale na hora.\n\n" +
+                            "Para trocar depois: Painel de Controle → Opções de Energia.",
+                            finding.Title, MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK) return;
+        if (!await RestoreGuardAsync()) return;
+        string? before = GameLauncher.ActiveScheme();
+        GameLauncher.RestorePlan(X3dCheck.Balanced);
+        if (string.Equals(GameLauncher.ActiveScheme(), X3dCheck.Balanced, StringComparison.OrdinalIgnoreCase)) LogChange("plano Equilibrado (Ryzen X3D)");
+        else MessageBox.Show($"O Windows não aceitou a troca (plano atual: {before ?? "desconhecido"}).", finding.Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+        RunCheckup();
+    }
 
     private async Task ApplyPageFileAuto(CheckFinding finding)
     {

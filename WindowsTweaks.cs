@@ -36,7 +36,15 @@ public sealed class Tweak : INotifyPropertyChanged
 public static class WindowsTweaks
 {
 
-    public static List<Tweak> All() => new()
+    /// <summary>Os ajustes. Em Ryzen X3D de dois CCDs o Alto desempenho atrapalha (ver X3dCheck): o plano fica de fora.</summary>
+    public static List<Tweak> All()
+    {
+        var list = AllTweaks();
+        if (X3dCheck.DualCcd) list.RemoveAll(t => t.Id == "power");
+        return list;
+    }
+
+    private static List<Tweak> AllTweaks() => new()
     {
         new Tweak
         {

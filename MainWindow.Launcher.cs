@@ -121,7 +121,9 @@ public partial class MainWindow
         LTitle.Text = g.Name;
         LSub.Text = $"{g.Store} · {g.InstallDir}";
         SetChip(LPriorityPanel, p.Priority);
-        LChkPlan.IsChecked = p.HighPerfPlan;
+        LChkPlan.IsChecked = p.HighPerfPlan && !X3dCheck.DualCcd;
+        LChkPlan.IsEnabled = !X3dCheck.DualCcd;
+        LChkPlan.ToolTip = X3dCheck.DualCcd ? "Neste Ryzen X3D o plano Equilibrado é o que manda o jogo para os núcleos com o cache extra. Veja o Checkup." : null;
         LChkGpu.IsChecked = p.GpuHigh;
         LChkFso.IsChecked = p.DisableFso;
         SetChip(LModePanel, p.WinMode);
@@ -194,12 +196,14 @@ public partial class MainWindow
         if (_lp == null) return;
         _lLoading = true;
         SetChip(LPriorityPanel, "high");
-        LChkPlan.IsChecked = true;
+        LChkPlan.IsChecked = !X3dCheck.DualCcd;
         LChkGpu.IsChecked = true;
         LChkFso.IsChecked = true;
         _lLoading = false;
         SaveProfileFromControls();
-        LStatus.Text = "Perfil para mais FPS ligado: prioridade alta, Alto desempenho, GPU dedicada e sem otimizações de tela cheia.";
+        LStatus.Text = X3dCheck.DualCcd
+            ? "Perfil para mais FPS ligado: prioridade alta, GPU dedicada e sem otimizações de tela cheia. O plano fica no Equilibrado, que é o certo para este Ryzen X3D."
+            : "Perfil para mais FPS ligado: prioridade alta, Alto desempenho, GPU dedicada e sem otimizações de tela cheia.";
     }
 
     private async void BtnPickExe_Click(object sender, RoutedEventArgs e)

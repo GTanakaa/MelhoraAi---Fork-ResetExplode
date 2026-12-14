@@ -50,7 +50,7 @@ public static class GameModeWatcher
         var parts = new List<string>();
         if (p.Priority is "above" or "high")
             parts.Add(priorityOk ? (p.Priority == "high" ? "prioridade alta" : "prioridade acima do normal") : "o jogo não deixou mudar a prioridade");
-        if (p.HighPerfPlan) parts.Add("plano Alto desempenho");
+        if (p.HighPerfPlan && !X3dCheck.DualCcd) parts.Add("plano Alto desempenho");
         return string.Join(" · ", parts);
     }
 }

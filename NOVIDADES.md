@@ -19,6 +19,12 @@
 - **Driver de chipset:** nos Ryzen, compara o AMD Chipset Software instalado com o do site da AMD e baixa o novo
   (assinatura da AMD conferida, ponto de restauração). Na Intel, explica e abre o assistente oficial.
 
+**Ryzen X3D de dois CCDs (7900X3D, 7950X3D, 9900X3D, 9950X3D)**
+- **Checkup:** confere o que a AMD pede para o jogo rodar nos núcleos com o 3D V-Cache: plano Equilibrado, driver
+  "AMD 3D V-Cache Performance Optimizer" (chipset) e Xbox Game Bar, com botão para cada um.
+- **Corrigido:** nesses processadores o app não ativa mais o Alto desempenho (Checkup, Otimização, perfil do jogo e
+  Modo jogo automático), porque ele impede o driver da AMD de mandar o jogo para os núcleos certos.
+
 **Jogos no HD**
 - **Checkup:** avisa quando um jogo (Steam, Epic, GOG ou Ubisoft) está instalado no HD e o PC tem SSD, com o espaço livre
   no SSD e como mover em cada loja. Só avisa: não move nada.

@@ -18,6 +18,7 @@ public static class PerfCheckup
     {
         var f = new List<CheckFinding>();
         Safe(f, "Ajustes do Windows", () => Tweaks(f));
+        Safe(f, "Processador", () => f.AddRange(X3dCheck.Run()));
         Safe(f, "Placa de vídeo", () => Gpu(f));
         Safe(f, "Monitores", () => f.AddRange(Displays(DisplayInfo())));
         Safe(f, "Memória RAM", () => f.AddRange(RamCheck.Check(RamCheck.Modules()).Where(x => x.Ok != true || x.Title.StartsWith("Dual") || x.Title.StartsWith("Memória acima"))));
