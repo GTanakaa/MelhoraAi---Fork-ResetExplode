@@ -63,6 +63,8 @@ public sealed class AppSettings
     public string? LastRepair { get; set; }
     /// <summary>DNS original da conexão, guardado na primeira troca pelo "DNS mais rápido" (null = nunca trocou).</summary>
     public DnsBackup? DnsBackup { get; set; }
+    /// <summary>Apps pré-instalados removidos por aqui (nome do pacote), para mostrar REINSTALAR até voltarem.</summary>
+    public List<string> RemovedApps { get; set; } = new();
     // Modo jogo automático: aplica o perfil do jogo quando ele abre por qualquer caminho
     public bool AutoGameMode { get; set; }
     /// <summary>Plano de energia a devolver se o app fechar no meio de um jogo com o Modo jogo ativo.</summary>

@@ -19,6 +19,11 @@
 - **Driver de chipset:** nos Ryzen, compara o AMD Chipset Software instalado com o do site da AMD e baixa o novo
   (assinatura da AMD conferida, ponto de restauração). Na Intel, explica e abre o assistente oficial.
 
+**Apps pré-instalados**
+- **Remover o que vem com o Windows e ninguém usa** (Instalar apps): Notícias, Clima, Solitaire, Clipchamp, Vincular ao Celular e
+  outros de uma lista fechada. Xbox, Game Bar, Microsoft Store, Fotos, Calculadora, Paint e apps de driver nunca aparecem.
+  Nada vem marcado; cada removido fica na lista com REINSTALAR, que abre o app na Microsoft Store.
+
 **Relatório do PC**
 - **Exportar relatório também no Checkup:** o arquivo (HTML ou JSON) agora traz o resultado do Checkup junto com o hardware,
   para mandar a quem vai ajudar. Nome do PC, nome do usuário, IP, MAC e números de série nunca entram: além do filtro,

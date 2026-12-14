@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Windows;
 
 namespace ResetExplode;
@@ -8,6 +8,8 @@ public partial class MainWindow
 {
     private List<InstallableApp>? _installApps;
     private bool _appsBusy, _appsStop;
+    private List<PreinstalledRow>? _preRows;
+    private bool _preBusy;
 
     private void InitApps()
     {
@@ -20,6 +22,8 @@ public partial class MainWindow
             foreach (var a in _installApps) a.Selected = a.PreSelect && !a.Installed;
         }
         else AppInstaller.RefreshInstalled(_installApps);
+
+        if (_preRows == null) _ = RefreshPreinstalledAsync();
 
         bool winget = AppInstaller.WingetAvailable;
         BtnAppsStore.Visibility = winget ? Visibility.Collapsed : Visibility.Visible;
@@ -95,5 +99,76 @@ public partial class MainWindow
         AppsStatus.Text = $"{ok} de {sel.Count} instalados." +
                           (failed.Count > 0 ? $" Falharam: {string.Join(", ", failed)} (veja o motivo na lista)." : "") +
                           (_appsStop ? " Instalação interrompida." : "");
+    }
+
+    // ================= Apps pré-instalados =================
+
+    private async Task RefreshPreinstalledAsync()
+    {
+        if (_preBusy) return;
+        _preBusy = true;
+        BtnPreRemove.IsEnabled = false;
+        PreStatus.Text = "Procurando apps pré-instalados…";
+        try
+        {
+            var rows = await PreinstalledApps.ReadAsync();
+            // Os removidos por aqui ficam na lista com REINSTALAR até voltarem.
+            _settings.RemovedApps.RemoveAll(p => rows.Any(r => r.Info.Package.Equals(p, StringComparison.OrdinalIgnoreCase)));
+            foreach (var p in _settings.RemovedApps)
+                if (PreinstalledApps.Match(p) is { } info) rows.Add(new PreinstalledRow { Info = info, Removed = true, Status = "Removido por aqui." });
+            _settings.Save();
+            _preRows = rows;
+            PreList.ItemsSource = rows;
+            int n = rows.Count(r => !r.Removed);
+            PreStatus.Text = n == 0 ? "Nenhum app desta lista está instalado."
+                                    : $"{n} apps da lista estão instalados. Marque os que você não usa e clique em REMOVER SELECIONADOS.";
+        }
+        catch (Exception ex) { PreStatus.Text = $"Não foi possível listar os apps: {ex.Message}"; }
+        finally { _preBusy = false; BtnPreRemove.IsEnabled = true; }
+    }
+
+    private async void BtnPreRemove_Click(object sender, RoutedEventArgs e)
+    {
+        if (_preRows == null || _preBusy) return;
+        var sel = _preRows.Where(r => r.Selected && !r.Removed).ToList();
+        if (sel.Count == 0) { PreStatus.Text = "Nenhum app marcado."; return; }
+        if (MessageBox.Show(this, $"Remover {sel.Count} app(s)?\n\n" + string.Join("\n", sel.Select(r => "• " + r.Name)) +
+                                  "\n\nSaem só da sua conta do Windows. Para ter de volta, o botão REINSTALAR desta lista abre o app na " +
+                                  "Microsoft Store (os que a Microsoft já descontinuou podem não estar mais lá).",
+                            "Apps pré-instalados", MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK) return;
+        if (!await RestoreGuardAsync()) return;
+
+        _preBusy = true;
+        BtnPreRemove.IsEnabled = false;
+        int ok = 0;
+        foreach (var r in sel)
+        {
+            PreStatus.Text = $"Removendo {r.Name}…";
+            r.Status = "Removendo…";
+            string? err;
+            try { err = await PreinstalledApps.RemoveAsync(r); }
+            catch (Exception ex) { err = ex.Message; }
+            if (err == null)
+            {
+                ok++;
+                r.Selected = false;
+                r.Removed = true;
+                r.Status = "Removido.";
+                if (!_settings.RemovedApps.Contains(r.Info.Package, StringComparer.OrdinalIgnoreCase)) _settings.RemovedApps.Add(r.Info.Package);
+                LogChange($"app pré-instalado removido: {r.Name}");
+            }
+            else r.Status = $"Não removido: {err}";
+        }
+        _settings.Save();
+        _preBusy = false;
+        BtnPreRemove.IsEnabled = true;
+        PreStatus.Text = $"{ok} de {sel.Count} removidos." + (ok < sel.Count ? " Veja o motivo na lista." : "");
+    }
+
+    private void PreReinstall_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { Tag: PreinstalledRow r }) return;
+        try { Process.Start(new ProcessStartInfo(PreinstalledApps.StoreSearch(r.Info)) { UseShellExecute = true }); }
+        catch (Exception ex) { PreStatus.Text = $"Não foi possível abrir a Microsoft Store: {ex.Message}"; }
     }
 }
