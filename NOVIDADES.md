@@ -19,6 +19,10 @@
 - **Driver de chipset:** nos Ryzen, compara o AMD Chipset Software instalado com o do site da AMD e baixa o novo
   (assinatura da AMD conferida, ponto de restauração). Na Intel, explica e abre o assistente oficial.
 
+**Jogos no HD**
+- **Checkup:** avisa quando um jogo (Steam, Epic, GOG ou Ubisoft) está instalado no HD e o PC tem SSD, com o espaço livre
+  no SSD e como mover em cada loja. Só avisa: não move nada.
+
 **Atualizadores em segundo plano**
 - **Inicialização:** atualizadores de outros programas (Google Chrome, Brave, Dropbox, Adobe Acrobat) que iniciam com o
   Windows podem passar para Manual; o programa continua se atualizando pela tarefa agendada dele. Lista fechada: antivírus,

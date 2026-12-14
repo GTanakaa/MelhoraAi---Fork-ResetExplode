@@ -22,6 +22,7 @@ public static class PerfCheckup
         Safe(f, "Monitores", () => f.AddRange(Displays(DisplayInfo())));
         Safe(f, "Memória RAM", () => f.AddRange(RamCheck.Check(RamCheck.Modules()).Where(x => x.Ok != true || x.Title.StartsWith("Dual") || x.Title.StartsWith("Memória acima"))));
         Safe(f, "Disco do sistema", () => f.Add(SystemDisk()));
+        Safe(f, "Jogos", () => f.AddRange(GamesOnHdd(GameLibrary.Scan([]), DiskOptimize.MediaByLetter().ToDictionary(x => x.Key, x => x.Value.Media), FreeBytes)));
         // Atenção primeiro, depois informação, depois o que já está certo.
         return f.OrderBy(x => x.Ok switch { false => 0, null => 1, true => 2 }).ToList();
     }
@@ -104,6 +105,46 @@ public static class PerfCheckup
             else
                 yield return new(true, $"Monitor na frequência máxima ({d.Hz} Hz)", name);
         }
+    }
+
+    private static long FreeBytes(string letter)
+    {
+        try { var d = new DriveInfo(letter); return d.IsReady && d.DriveType == DriveType.Fixed ? d.AvailableFreeSpace : -1; }
+        catch { return -1; }
+    }
+
+    /// <summary>
+    /// Jogos instalados num HD quando o PC tem SSD: no HD o jogo carrega bem mais devagar e pode engasgar ao carregar partes do mapa.
+    /// Só avisa; mover é pela própria loja. Sem SSD não há para onde mover: não diz nada.
+    /// </summary>
+    internal static IEnumerable<CheckFinding> GamesOnHdd(List<LibGame> games, IReadOnlyDictionary<string, string> mediaByLetter, Func<string, long> free)
+    {
+        static string? Letter(string dir) => dir.Length >= 2 && dir[1] == ':' && char.IsLetter(dir[0]) ? char.ToUpperInvariant(dir[0]).ToString() : null;
+        string Media(LibGame g) => Letter(g.InstallDir) is { } l && mediaByLetter.TryGetValue(l, out var m) ? m : "";
+
+        var ssd = mediaByLetter.Where(x => x.Value == "SSD").Select(x => (Letter: x.Key, Free: free(x.Key))).Where(x => x.Free >= 0)
+                               .OrderByDescending(x => x.Free).FirstOrDefault();
+        if (ssd.Letter == null || games.Count == 0) yield break;
+
+        var hdd = games.Where(g => Media(g) == "HDD").OrderBy(g => g.Name, StringComparer.CurrentCulture).ToList();
+        if (hdd.Count == 0)
+        {
+            int onSsd = games.Count(g => Media(g) == "SSD");
+            if (onSsd > 0) yield return new(true, "Jogos no SSD", onSsd == 1 ? "O jogo encontrado está no SSD." : $"Os {onSsd} jogos encontrados estão no SSD.");
+            yield break;
+        }
+
+        string names = string.Join(", ", hdd.Take(6).Select(g => g.Name)) + (hdd.Count > 6 ? $" e mais {hdd.Count - 6}" : "");
+        var how = new List<string>();
+        if (hdd.Any(g => g.IsSteam))
+            how.Add("Steam: em Configurações → Armazenamento, adicione uma unidade no SSD; depois, na mesma tela, escolha o HD, marque os jogos e clique em Mover.");
+        foreach (var store in hdd.Where(g => !g.IsSteam).Select(g => g.Store).Distinct().OrderBy(s => s))
+            how.Add(store == "Manual"
+                ? "Jogos adicionados à mão: copie a pasta para o SSD e adicione o jogo de novo."
+                : $"{store}: não tem botão de mover; desinstale e instale de novo escolhendo uma pasta no SSD.");
+        yield return new(false, hdd.Count == 1 ? "1 jogo no HD" : $"{hdd.Count} jogos no HD",
+            $"No HD o jogo carrega bem mais devagar e pode engasgar quando carrega partes do mapa. No HD: {names}. " +
+            $"O SSD ({ssd.Letter}:) tem {ssd.Free / 1073741824.0:0} GB livres; confira se cabe antes de mover. " + string.Join(" ", how));
     }
 
     private static CheckFinding SystemDisk()

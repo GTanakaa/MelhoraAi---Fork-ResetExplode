@@ -21,6 +21,23 @@ public static class DiskOptimize
 
     public static (List<OptVolume> Vols, bool TrimOn, bool? TaskOn) Read()
     {
+        var media = MediaByLetter();
+        var (ok, fail) = Events();
+        var vols = new List<OptVolume>();
+        foreach (var di in DriveInfo.GetDrives())
+        {
+            if (di.DriveType != DriveType.Fixed || !di.IsReady) continue;
+            string l = di.Name[..1].ToUpperInvariant();
+            var m = media.TryGetValue(l, out var x) ? x : ("", "", "");
+            fail.TryGetValue(l, out var f);
+            vols.Add(new OptVolume(l, m.Item1, m.Item2, m.Item3, ok.TryGetValue(l, out var o) ? o : null, f.When == default ? null : f.When, f.Text ?? ""));
+        }
+        return (vols, TrimOn(), TaskOn());
+    }
+
+    /// <summary>Letra → tipo (SSD, HDD ou vazio se o Windows não sabe), barramento e nome do disco físico.</summary>
+    public static Dictionary<string, (string Media, string Bus, string Disk)> MediaByLetter()
+    {
         var media = new Dictionary<string, (string Media, string Bus, string Disk)>(StringComparer.OrdinalIgnoreCase);
         try
         {
@@ -39,18 +56,7 @@ public static class DiskOptimize
                         media[c.ToString()] = d;
         }
         catch { }
-
-        var (ok, fail) = Events();
-        var vols = new List<OptVolume>();
-        foreach (var di in DriveInfo.GetDrives())
-        {
-            if (di.DriveType != DriveType.Fixed || !di.IsReady) continue;
-            string l = di.Name[..1].ToUpperInvariant();
-            var m = media.TryGetValue(l, out var x) ? x : ("", "", "");
-            fail.TryGetValue(l, out var f);
-            vols.Add(new OptVolume(l, m.Item1, m.Item2, m.Item3, ok.TryGetValue(l, out var o) ? o : null, f.When == default ? null : f.When, f.Text ?? ""));
-        }
-        return (vols, TrimOn(), TaskOn());
+        return media;
     }
 
     /// <summary>Últimas otimizações (evento 258) e falhas (264) do otimizador do Windows, por letra.</summary>
