@@ -14,6 +14,7 @@ public partial class MainWindow
 
         StartupList.ItemsSource = list;
         _ = ShowBootPerfAsync(list);
+        _ = RefreshServicesAsync();
         int on = list.Count(e => e.Enabled);
         StartupSummary.Text = list.Count == 0 ? "NENHUM PROGRAMA NA INICIALIZAÇÃO"
                             : $"{list.Count} PROGRAMAS · {on} ATIVADOS · {list.Count - on} DESATIVADOS";
@@ -102,5 +103,62 @@ public partial class MainWindow
         _settings.Save();
         StartupResult.Text = failed.Count == 0 ? "Programas restaurados." : $"Não restaurados: {string.Join("; ", failed)}";
         ScanStartup();
+    }
+
+    // ================= Atualizadores em segundo plano =================
+
+    private bool _svcBusy;
+
+    private async Task RefreshServicesAsync()
+    {
+        try
+        {
+            var all = await Task.Run(BackgroundServices.Read);
+            // Serviço que sumiu (o programa trocou de versão ou foi removido): não há o que desfazer.
+            foreach (var k in _settings.ServiceBackup.Keys.Where(k => !all.Any(s => s.Name.Equals(k, StringComparison.OrdinalIgnoreCase))).ToList())
+                _settings.ServiceBackup.Remove(k);
+            var rows = BackgroundServices.Build(all.Select(s => (s.Name, s.StartMode)), _settings.ServiceBackup);
+            SvcList.ItemsSource = rows;
+            int auto = rows.Count(r => r.IsAuto);
+            SvcStatus.Text = rows.Count == 0 ? "Nenhum atualizador desta lista inicia com o Windows neste PC."
+                           : auto == 0 ? "Todos os atualizadores da lista já estão em Manual."
+                           : $"{auto} atualizador(es) iniciam com o Windows.";
+        }
+        catch (Exception ex) { SvcStatus.Text = $"Não foi possível ler os serviços: {ex.Message}"; }
+    }
+
+    private async void Svc_Click(object sender, RoutedEventArgs e)
+    {
+        if (_svcBusy || sender is not FrameworkElement { Tag: ServiceRow r }) return;
+        _svcBusy = true;
+        try
+        {
+            if (r.IsAuto)
+            {
+                if (MessageBox.Show(this, $"{r.Name}: passar para Manual?\n\nO serviço deixa de iniciar com o Windows e só roda quando o programa precisa. " +
+                                          "O programa continua se atualizando pela tarefa agendada dele. Vale a partir do próximo reinício.\n\n" +
+                                          "Para voltar: DESFAZER, nesta mesma lista.",
+                                    "Atualizadores em segundo plano", MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK) return;
+                if (!await RestoreGuardAsync()) return;
+                bool delayed = (await Task.Run(BackgroundServices.Read)).Any(s => s.Name.Equals(r.Service, StringComparison.OrdinalIgnoreCase) && s.Delayed);
+                r.Status = "Aplicando…";
+                string? err = await BackgroundServices.SetManualAsync(r.Service);
+                if (err != null) { r.Status = $"Não foi possível: {err}."; return; }
+                _settings.ServiceBackup[r.Service] = delayed ? "delayed-auto" : "auto";
+                _settings.Save();
+                LogChange($"serviço {r.Name}: Manual");
+            }
+            else if (_settings.ServiceBackup.FirstOrDefault(k => k.Key.Equals(r.Service, StringComparison.OrdinalIgnoreCase)) is { Key: not null } b)
+            {
+                r.Status = "Desfazendo…";
+                string? err = await BackgroundServices.RestoreAsync(r.Service, b.Value);
+                if (err != null && !err.StartsWith("o serviço não existe")) { r.Status = $"Não foi possível: {err}."; return; }
+                _settings.ServiceBackup.Remove(b.Key);
+                _settings.Save();
+                LogChange($"serviço {r.Name}: de volta ao automático");
+            }
+            await RefreshServicesAsync();
+        }
+        finally { _svcBusy = false; }
     }
 }

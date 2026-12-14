@@ -65,6 +65,8 @@ public sealed class AppSettings
     public DnsBackup? DnsBackup { get; set; }
     /// <summary>Apps pré-instalados removidos por aqui (nome do pacote), para mostrar REINSTALAR até voltarem.</summary>
     public List<string> RemovedApps { get; set; } = new();
+    /// <summary>Atualizadores passados para Manual por aqui: serviço → modo original ("auto" ou "delayed-auto").</summary>
+    public Dictionary<string, string> ServiceBackup { get; set; } = new();
     // Modo jogo automático: aplica o perfil do jogo quando ele abre por qualquer caminho
     public bool AutoGameMode { get; set; }
     /// <summary>Plano de energia a devolver se o app fechar no meio de um jogo com o Modo jogo ativo.</summary>

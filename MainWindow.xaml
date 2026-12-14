@@ -2781,6 +2781,42 @@
                                 <TextBlock x:Name="StartupResult" TextWrapping="Wrap" Margin="0,10,0,0"/>
                             </StackPanel>
                         </Border>
+
+                        <Border Style="{StaticResource CardBorder}" Margin="0,16,0,0">
+                            <StackPanel>
+                                <TextBlock Text="ATUALIZADORES EM SEGUNDO PLANO" Style="{StaticResource Label}" Margin="0,0,0,6"/>
+                                <TextBlock Foreground="{DynamicResource Faint}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,8">
+                                    Serviços de outros programas que só servem para atualizá-los e mesmo assim iniciam com o Windows. Em Manual eles só
+                                    rodam quando o programa precisa, e o programa continua se atualizando pela tarefa agendada dele. Só aparecem os de
+                                    uma lista fechada: antivírus, VPN, backup, acesso remoto, drivers e serviços do Windows nunca aparecem aqui.
+                                    Alguns atualizadores voltam sozinhos para o automático quando se atualizam; se acontecer, aparecem aqui de novo.
+                                </TextBlock>
+                                <TextBlock x:Name="SvcStatus" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                                <ItemsControl x:Name="SvcList">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="0,10">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <StackPanel>
+                                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
+                                                        <TextBlock Text="{Binding Description}" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                                        <TextBlock Text="{Binding State}" Foreground="{DynamicResource Muted}" FontSize="11" Margin="0,3,0,0"/>
+                                                        <TextBlock Text="{Binding Status}" FontSize="11" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                                                    </StackPanel>
+                                                    <Button Grid.Column="1" Style="{StaticResource OutlineButton}" Content="{Binding Action}" Tag="{Binding}"
+                                                            Visibility="{Binding HasAction, Converter={StaticResource BoolVis}}"
+                                                            Padding="10,4" FontSize="11" Margin="14,0,0,0" VerticalAlignment="Top" Click="Svc_Click"/>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
                 </ScrollViewer>
 

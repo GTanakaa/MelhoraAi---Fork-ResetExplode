@@ -19,6 +19,11 @@
 - **Driver de chipset:** nos Ryzen, compara o AMD Chipset Software instalado com o do site da AMD e baixa o novo
   (assinatura da AMD conferida, ponto de restauração). Na Intel, explica e abre o assistente oficial.
 
+**Atualizadores em segundo plano**
+- **Inicialização:** atualizadores de outros programas (Google Chrome, Brave, Dropbox, Adobe Acrobat) que iniciam com o
+  Windows podem passar para Manual; o programa continua se atualizando pela tarefa agendada dele. Lista fechada: antivírus,
+  VPN, backup, acesso remoto, drivers e serviços do Windows nunca aparecem. Cada troca tem DESFAZER.
+
 **Apps pré-instalados**
 - **Remover o que vem com o Windows e ninguém usa** (Instalar apps): Notícias, Clima, Solitaire, Clipchamp, Vincular ao Celular e
   outros de uma lista fechada. Xbox, Game Bar, Microsoft Store, Fotos, Calculadora, Paint e apps de driver nunca aparecem.

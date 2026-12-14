@@ -29,6 +29,7 @@ var tests = new (string Name, Action Run)[]
     ("Bios", Bios.Run),
     ("Trim", Trim.Run),
     ("Preinstalados", Preinstalados.Run),
+    ("Servicos", Servicos.Run),
 };
 // O app usa o formato do Windows (vírgula decimal, datas dd/MM) e os textos esperados aqui são do Windows em português;
 // a máquina do GitHub é em inglês
