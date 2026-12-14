@@ -1045,6 +1045,26 @@
                                 </TextBlock>
                             </StackPanel>
                         </Border>
+
+                        <!-- Otimização de Entrega (Windows Update enviando para outros PCs) -->
+                        <Border Style="{StaticResource CardBorder}" Margin="0,0,0,14">
+                            <StackPanel>
+                                <TextBlock Text="WINDOWS UPDATE ENVIANDO PARA OUTROS PCS" Style="{StaticResource Label}"/>
+                                <TextBlock Foreground="{DynamicResource Faint}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,6"
+                                           Text="A Otimização de Entrega do Windows pode usar o upload da sua internet para mandar atualizações a outros PCs."/>
+                                <TextBlock x:Name="DoText" TextWrapping="Wrap" Margin="0,6,0,0" Text="Lendo…"/>
+                                <WrapPanel Margin="0,10,0,0">
+                                    <Button x:Name="BtnDoLan" Style="{StaticResource PrimaryButton}" Content="SÓ REDE LOCAL" Padding="14,6" Margin="0,0,10,0"
+                                            Click="BtnDoLan_Click" Visibility="Collapsed"/>
+                                    <Button x:Name="BtnDoUndo" Style="{StaticResource OutlineButton}" Content="DESFAZER" Padding="14,6"
+                                            Click="BtnDoUndo_Click" Visibility="Collapsed"/>
+                                </WrapPanel>
+                                <TextBlock Foreground="{DynamicResource Faint}" FontSize="11" TextWrapping="Wrap" Margin="0,10,0,0">
+                                    É a mesma opção de Configurações → Windows Update → Opções avançadas → Otimização de Entrega. As atualizações
+                                    continuam chegando normalmente em qualquer modo.
+                                </TextBlock>
+                            </StackPanel>
+                        </Border>
                         <TextBlock Foreground="{DynamicResource Faint}" FontSize="11" TextWrapping="Wrap">
                             O teste envia pacotes de ping ao roteador e aos DNS públicos 1.1.1.1 e 8.8.8.8 e baixa/envia dados de teste do servidor público
                             speed.cloudflare.com (cerca de 100 MB no total). Feche downloads, streaming e jogos antes para um resultado fiel.

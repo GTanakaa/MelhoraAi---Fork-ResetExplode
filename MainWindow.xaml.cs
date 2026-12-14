@@ -285,7 +285,7 @@ public partial class MainWindow : Window
             case "PageDash": UpdateDashboard(); _ = ShowTempHistoryAsync(); break;
             case "PageDisks": RefreshDiskHealth(); break;
             case "PageEnergy": RefreshEnergy(); break;
-            case "PageNet": ShowDnsRestore(); break;
+            case "PageNet": ShowDnsRestore(); _ = RefreshDeliveryAsync(); break;
             case "PageOc": UpdateOcGpuState(); UpdateRecentErrors(); break;
             case "PageInteg": InitInteg(); break;
             case "PageLauncher": InitLauncher(); break;

@@ -32,6 +32,7 @@ var tests = new (string Name, Action Run)[]
     ("Servicos", Servicos.Run),
     ("JogoHd", JogoHd.Run),
     ("X3d", X3d.Run),
+    ("Entrega", Entrega.Run),
 };
 // O app usa o formato do Windows (vírgula decimal, datas dd/MM) e os textos esperados aqui são do Windows em português;
 // a máquina do GitHub é em inglês

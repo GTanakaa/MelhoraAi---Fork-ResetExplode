@@ -1,8 +1,5 @@
 using System.ComponentModel;
-using System.Diagnostics;
-using System.IO;
 using System.Runtime.CompilerServices;
-using System.Text;
 using System.Text.RegularExpressions;
 
 namespace ResetExplode;
@@ -100,7 +97,7 @@ public static class PreinstalledApps
 
     public static async Task<List<PreinstalledRow>> ReadAsync()
     {
-        var (_, output) = await PowerShellAsync(
+        var (_, output) = await PowerShellRunner.RunAsync(
             "Get-AppxPackage | ForEach-Object { '{0}|{1}|{2}|{3}' -f $_.Name, $_.PackageFullName, $_.IsFramework, $_.NonRemovable }");
         return Parse(output);
     }
@@ -109,7 +106,7 @@ public static class PreinstalledApps
     public static async Task<string?> RemoveAsync(PreinstalledRow row)
     {
         if (row.FullNames.Count == 0 || !row.FullNames.All(FullName.IsMatch)) return "nome de pacote inesperado";
-        var (code, output) = await PowerShellAsync(string.Join("; ", row.FullNames.Select(f => $"Remove-AppxPackage -Package '{f}' -ErrorAction Stop")));
+        var (code, output) = await PowerShellRunner.RunAsync(string.Join("; ", row.FullNames.Select(f => $"Remove-AppxPackage -Package '{f}' -ErrorAction Stop")));
         if (code == 0) return null;
         string last = output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).FirstOrDefault() ?? "";
         return last.Length > 0 ? last : $"código {code}";
@@ -117,21 +114,4 @@ public static class PreinstalledApps
 
     /// <summary>Busca na Microsoft Store pelo nome do app, para reinstalar.</summary>
     public static string StoreSearch(PreinstalledInfo app) => "ms-windows-store://search/?query=" + Uri.EscapeDataString(app.Name);
-
-    private static async Task<(int Code, string Output)> PowerShellAsync(string command)
-    {
-        var psi = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe"),
-            $"-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command \"[Console]::OutputEncoding=[Text.Encoding]::UTF8; $ErrorActionPreference='Stop'; {command}\"")
-        {
-            UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true,
-            StandardOutputEncoding = Encoding.UTF8, StandardErrorEncoding = Encoding.UTF8,
-        };
-        using var p = Process.Start(psi)!;
-        var outTask = p.StandardOutput.ReadToEndAsync();
-        var errTask = p.StandardError.ReadToEndAsync();
-        using var cts = new CancellationTokenSource(TimeSpan.FromMinutes(3));
-        try { await p.WaitForExitAsync(cts.Token); }
-        catch (OperationCanceledException) { try { p.Kill(true); } catch { } return (-1, "demorou demais"); }
-        return (p.ExitCode, (await outTask) + "\n" + (await errTask));
-    }
 }

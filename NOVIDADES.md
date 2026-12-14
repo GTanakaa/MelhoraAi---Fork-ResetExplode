@@ -19,6 +19,10 @@
 - **Driver de chipset:** nos Ryzen, compara o AMD Chipset Software instalado com o do site da AMD e baixa o novo
   (assinatura da AMD conferida, ponto de restauração). Na Intel, explica e abre o assistente oficial.
 
+**Rede**
+- **Windows Update enviando para outros PCs:** mostra se a Otimização de Entrega usa o upload da sua internet para mandar
+  atualizações a outros PCs (e quanto enviou no mês) e troca para "só rede local" com um clique, com DESFAZER.
+
 **Ryzen X3D de dois CCDs (7900X3D, 7950X3D, 9900X3D, 9950X3D)**
 - **Checkup:** confere o que a AMD pede para o jogo rodar nos núcleos com o 3D V-Cache: plano Equilibrado, driver
   "AMD 3D V-Cache Performance Optimizer" (chipset) e Xbox Game Bar, com botão para cada um.
